@@ -1013,7 +1013,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`setChartTabV311('assess')`);
     check('V3.11 assess tab holds scale + risk cards', w.eval(`document.getElementById('chartTabAssess').innerHTML`).includes('量表评估') && w.eval(`document.getElementById('chartTabAssess').innerHTML`).includes('危机风险评估'));
     w.eval(`setChartTabV311('details')`);
-    check('V3.11 details tab holds contact prefs + legacy cards', w.eval(`document.getElementById('chartTabDetails').innerHTML`).includes('联系偏好') && w.eval(`document.getElementById('chartTabDetails').innerHTML`).includes('建档清单'));
+    check('V3.11 details tab holds legacy cards', w.eval(`document.getElementById('chartTabDetails').innerHTML`).includes('建档清单')); // V3.12: contact prefs moved to the Settings tab
     // contact prefs: custom per-client reminder template wins
     w.eval(`document.getElementById('cpRemindMode').value='custom';document.getElementById('cpTplWrap').style.display='block';document.getElementById('cpTpl').value='提醒 {name} {date} {time}';saveContactPrefsV311('${cid}')`); await new Promise(r => setTimeout(r, 40));
     check('V3.11 per-client reminder template saved + used', (savedState().clients.find(x => x.id === cid) || {}).reminderTpl === '提醒 {name} {date} {time}' && w.eval(`reminderTextFor(db.events.find(e=>e.id==='v311ev'))`).includes('V311来访者') && w.eval(`reminderTextFor(db.events.find(e=>e.id==='v311ev'))`).includes('15:00'));
@@ -1037,6 +1037,67 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.11 EN chart tab label', w.eval(`document.querySelector('[data-ctab="summary"]').textContent`).includes('Summary'));
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 40));
   } catch (e) { console.error('V311 TEST ERROR', e); check('V3.11 block completed without exception', false); }
+
+  // ===== V3.12 Practice-Notes-inspired =====
+  try {
+    const T = w.eval(`todayLocal()`);
+    const cid = 'v312c';
+    w.eval(`(()=>{db.clients.push({id:'${cid}',name:'V312来访者',status:'咨询中',dob:'1990-01-01',gender:'女',contact:'v312@example.com',start:'2026-01-05',defaultFee:'',tags:[],goals:'目标',context:'背景',checklist:{consent:true},plan:{},createdAt:new Date().toISOString()});
+    db.sessions.push({id:'v312s',clientId:'${cid}',date:'${T}',type:'个体咨询',template:'进展记录',presenting:'V312主诉',work:'V312干预',next:'V312下次关注',createdAt:new Date().toISOString()});
+    db.events.push({id:'v312ev',clientId:'${cid}',date:'${T}',time:'16:00',title:'心理咨询',type:'心理咨询',status:'已确认',modality:'视频',duration:50,createdAt:new Date().toISOString()});
+    db.finance.push({id:'v312f',clientId:'${cid}',date:'${T}',type:'心理咨询',title:'咨询费',amount:300,received:0,status:'待收款',invoiceStatus:'未开票',createdAt:new Date().toISOString()});
+    db.templates.push({id:'v312tpl',kind:'记录',name:'V312模板',focus:'模板主诉框架',updates:'',work:'',response:'',plan:'',next:''});
+    save()})()`); await new Promise(r => setTimeout(r, 60));
+    // ④ nav collapse
+    w.eval(`toggleNavV312()`);
+    check('V3.12 nav collapses to icons', w.eval(`document.body.classList.contains('nav-collapsed')`));
+    w.eval(`toggleNavV312()`);
+    check('V3.12 nav expands back', !w.eval(`document.body.classList.contains('nav-collapsed')`));
+    // ① dashboard prep card + dialog
+    w.eval(`showView('dashboard');renderTodayWorkspace()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.12 dashboard prep card lists today client', (w.eval(`(document.getElementById('prepCard312')||{innerHTML:''}).innerHTML`).includes('V312来访者')));
+    w.eval(`openPrepV312('${cid}')`); await new Promise(r => setTimeout(r, 40));
+    const prep = w.eval(`document.getElementById('prepBody').innerHTML`);
+    check('V3.12 prep sheet has last note + balance + next focus', prep.includes('V312主诉') && prep.includes('V312下次关注') && prep.includes('¥300'));
+    w.eval(`document.getElementById('prepDialog').close()`);
+    // chart structure: ⑦ layout + rail, ⑧ settings tab, ① prep card, ② template row, ⑤ files card
+    w.eval(`viewClient('${cid}')`); await new Promise(r => setTimeout(r, 60));
+    check('V3.12 chart has layout + rail with billing', !!w.eval(`document.querySelector('.chart-layout')`) && w.eval(`document.querySelector('.chart-rail').innerHTML`).includes('收费概览'));
+    check('V3.12 settings tab exists with prefs + client settings', !!w.eval(`document.getElementById('chartTabSettings')`) && w.eval(`document.getElementById('chartTabSettings').innerHTML`).includes('来访者设置') && w.eval(`document.getElementById('chartTabSettings').innerHTML`).includes('联系偏好'));
+    check('V3.12 summary has prep card + template row', !!w.eval(`document.getElementById('chartPrepCard')`) && !!w.eval(`document.getElementById('chartTplRow')`));
+    check('V3.12 details has files card', (w.eval(`(document.getElementById('clientFilesCard')||{innerHTML:''}).innerHTML`).includes('档案文件')));
+    check('V3.12 head shows service kind', w.eval(`document.querySelector('.chart-head').innerHTML`).includes('服务类型：心理咨询'));
+    // ③ + ⑧ settings save: switch to coaching, tick boundary item
+    w.eval(`setChartTabV311('settings')`);
+    check('V3.12 settings tab shows', w.eval(`document.getElementById('chartTabSettings').style.display`) !== 'none');
+    w.eval(`document.getElementById('csKind').value='教练';renderCsChecklistV312('v312c');document.querySelector('.cs-ck[data-k="coachBoundary"]').checked=true;document.getElementById('csFee').value='800';saveClientSettingsV312('${cid}')`); await new Promise(r => setTimeout(r, 50));
+    const savedC = savedState().clients.find(x => x.id === cid);
+    check('V3.12 service kind + fee + checklist saved', savedC.serviceKind === '教练' && savedC.defaultFee === '800' && savedC.checklist.coachBoundary === true);
+    check('V3.12 details checklist renders coaching items', w.eval(`document.getElementById('chartTabDetails').innerHTML`).includes('教练与心理咨询的边界说明'));
+    // ② template pre-apply (chart row)
+    w.eval(`document.getElementById('chartTplSel').value='v312tpl';chartWriteNoteV312('${cid}')`); await new Promise(r => setTimeout(r, 50));
+    check('V3.12 chart template applies to new note', w.eval(`document.getElementById('sFocus').value`) === '模板主诉框架' && w.eval(`document.getElementById('sId').value`) === '');
+    w.eval(`document.getElementById('sessionDialog').close()`);
+    // ② event detail template select exists
+    w.eval(`openEventDetail('v312ev')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.12 event detail has template select', !!w.eval(`document.getElementById('edTplSel')`));
+    w.eval(`document.getElementById('eventDetailDialog').close()`);
+    // ⑤ client files: direct record + render + persisted via blank/load registration
+    w.eval(`db.clientFiles.unshift({id:'v312file',clientId:'${cid}',name:'评估报告.pdf',size:2048,addedAt:new Date().toISOString(),dataUrl:'data:text/plain;base64,SGVsbG8='});save();viewClient('${cid}')`); await new Promise(r => setTimeout(r, 60));
+    check('V3.12 files card lists uploaded file', w.eval(`document.getElementById('clientFilesCard').innerHTML`).includes('评估报告.pdf'));
+    check('V3.12 clientFiles persisted in snapshot', (savedState().clientFiles || []).length === 1);
+    // ⑥ form rich text
+    w.eval(`db.forms.push({id:'v312form',title:'V312同意书',name:'V312同意书',kind:'知情同意',fields:[],isDefault:false,isRequired:false,archived:false});save()`); await new Promise(r => setTimeout(r, 40));
+    w.eval(`openFormTpl('v312form')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.12 form template dialog has rich editor', !!w.eval(`document.getElementById('ftRich')`));
+    w.eval(`document.getElementById('ftRich').innerHTML='<p>V312同意条款</p>';saveFormTpl()`); await new Promise(r => setTimeout(r, 50));
+    check('V3.12 rich text saved on template', ((savedState().forms.find(f => f.id === 'v312form') || {}).richText || '').includes('V312同意条款'));
+    check('V3.12 rich text renders in form document', w.eval(`formDocHtml(db.forms.find(f=>f.id==='v312form'),null)`).includes('V312同意条款'));
+    // ③ client dialog service kind injection
+    w.eval(`openClient('${cid}')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.12 client dialog has service kind select set to coaching', w.eval(`(document.getElementById('cServiceKind')||{value:''}).value`) === '教练');
+    w.eval(`document.getElementById('clientDialog').close()`);
+  } catch (e) { console.error('V312 TEST ERROR', e); check('V3.12 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

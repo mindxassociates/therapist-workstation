@@ -174,6 +174,24 @@ body.compact h2{font-size:21px}
 #clientInfoPanel .cip-card h3{text-align:center;margin:0 0 10px}.cip-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}.cip-row:last-child{border-bottom:0}
 .pref-row{display:flex;align-items:center;gap:8px;padding:6px 0}
 </style>
+<style id="v312css">
+body.nav-collapsed nav{width:64px;padding:18px 6px}
+body.nav-collapsed main{margin-left:64px;width:calc(100% - 64px)}
+body.nav-collapsed nav .group,body.nav-collapsed nav .nav-parent,body.nav-collapsed nav #navSearch{display:none}
+body.nav-collapsed nav .nav-children{display:block}
+body.nav-collapsed nav button[data-view]{font-size:0;text-align:center;padding-left:0;padding-right:0}
+body.nav-collapsed nav button[data-view]::first-letter{font-size:15px}
+.chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;margin-top:4px}
+.chart-rail{position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow-y:auto}
+.chart-rail .cip-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--card)}
+.chart-rail .cip-card h3{text-align:center;margin:0 0 10px}
+@media (max-width:1180px){.chart-layout{grid-template-columns:1fr}.chart-rail{position:static;max-height:none}}
+.rt-editor{border:1px solid var(--line);border-radius:8px;min-height:110px;padding:10px;line-height:1.7;background:var(--card)}
+.rt-editor:focus{outline:2px solid var(--accent,#4a778b)}
+.rt-toolbar{margin:6px 0}
+#prepDialog .modal{max-width:660px}
+#prepDialog h4{margin:14px 0 6px}
+</style>
 </head>
 <body>
 <header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div class="lang-pill no-print" role="group" aria-label="Language"><button type="button" id="langZh" onclick="setUiLang('zh')">中文</button><button type="button" id="langEn" onclick="setUiLang('en')">EN</button></div><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
@@ -453,6 +471,8 @@ body.compact h2{font-size:21px}
 <label>导出内容</label><div><label style="font-weight:400"><input type="radio" name="dxContent" value="all" checked style="width:auto"> 全部数据</label></div><div><label style="font-weight:400"><input type="radio" name="dxContent" value="demo" style="width:auto"> 仅基本信息（姓名、性别、出生日期、联系方式、状态、首次咨询、议题）</label></div>
 <div class="row" style="margin-top:14px"><button class="primary" onclick="doDataExport()">生成导出</button><button class="secondary" onclick="dataExportDialog.close()">取消</button></div></div></dialog>
 <aside id="clientInfoPanel" class="no-print" aria-hidden="true"><div class="between row"><h3 style="margin:0">来访者信息</h3><button class="secondary" onclick="closeClientInfoV311()">×</button></div><div id="cipBody" style="margin-top:12px"></div></aside>
+<dialog id="prepDialog"><div class="modal"><div class="between row"><h3 style="margin:0">会前准备单</h3><button class="secondary" onclick="prepDialog.close()">×</button></div><div id="prepBody" style="margin-top:10px"></div><div class="row" style="margin-top:14px"><button class="primary" onclick="printPrepV312()">打印准备单</button><button class="secondary" onclick="prepDialog.close()">关闭</button></div></div></dialog>
+<input type="file" id="clientFileInput" style="display:none" onchange="clientFileChosenV312(this)">
 <dialog id="rescheduleDialog"><div class="inner"><h3>改期</h3><input type="hidden" id="rsId">
 <p class="muted" id="rsInfo"></p>
 <div class="two"><div><label>新日期</label><input id="rsDate" type="text" class="date-cn" placeholder="YYYY-MM-DD" inputmode="numeric"></div><div><label>新时间</label><input id="rsTime" type="time"></div></div>
@@ -689,9 +709,9 @@ body.compact h2{font-size:21px}
 const KEY='ziji_counseling_workspace_v1';
 // Bind element IDs explicitly. Do not rely on Chromium's legacy named-window behavior.
 document.querySelectorAll('[id]').forEach(el=>{if(el.id&&typeof window[el.id]!=='function')window[el.id]=el});
-const blank=()=>({schemaVersion:1,clients:[],sessions:[],events:[],quickNotes:[],goals:[],tasks:[],finance:[],templates:[],referrals:[],assessments:[],waitlist:[],riskAssessments:[],groups:[],recent:[],forms:[],formRecords:[],services:[],supervisions:[],trash:[],settings:{toolName:'心理咨询师工作台',subtitle:'本地心理咨询记录与工作管理',practiceName:'',counselorName:'',pdfFooter:'',themeColor:'#4a778b',backupInterval:14,lastBackup:'',theme:'light',passwordHash:''}});
+const blank=()=>({schemaVersion:1,clients:[],sessions:[],events:[],quickNotes:[],goals:[],tasks:[],finance:[],templates:[],referrals:[],assessments:[],waitlist:[],riskAssessments:[],groups:[],recent:[],forms:[],formRecords:[],services:[],supervisions:[],trash:[],clientFiles:[],settings:{toolName:'心理咨询师工作台',subtitle:'本地心理咨询记录与工作管理',practiceName:'',counselorName:'',pdfFooter:'',themeColor:'#4a778b',backupInterval:14,lastBackup:'',theme:'light',passwordHash:''}});
 let db=blank(),calDate=new Date(),currentAuthUser=null,lastActivity=Date.now(),autoLockTimer=null;
-function load(){try{const raw=window.desktopDB?window.desktopDB.getState():null;const x=raw?JSON.parse(raw):null;if(!x)return blank();if(x.settings&&x.settings.themeColor==='#28736a')x.settings.themeColor='#4a778b';x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.trash=x.trash||[];return {...blank(),...x,settings:{...blank().settings,...(x.settings||{})}}}catch(e){return blank()}}
+function load(){try{const raw=window.desktopDB?window.desktopDB.getState():null;const x=raw?JSON.parse(raw):null;if(!x)return blank();if(x.settings&&x.settings.themeColor==='#28736a')x.settings.themeColor='#4a778b';x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.clientFiles=x.clientFiles||[];x.trash=x.trash||[];return {...blank(),...x,settings:{...blank().settings,...(x.settings||{})}}}catch(e){return blank()}}
 async function persistWorkspace(reason = '') {
   // The ONLY business-data write path: in-memory state -> SQLCipher commit -> status.
   if (!window.desktopDB) { saveStatus.textContent = '保存失败'; return false; }
@@ -1290,7 +1310,7 @@ function previewCustomization(){applyAppearance({fontSize:fontSize.value,density
 async function resetAppearance(){db.settings=Object.assign({},db.settings,{themeColor:'#4a778b',theme:'light',fontSize:'normal',density:'comfortable',headerStyle:'aurora',homePage:'dashboard'});await persistWorkspace('恢复默认外观');document.body.classList.toggle('dark',false);applyAccentColor('#4a778b');renderSettings();applyAppearance();toast('已恢复默认外观')}
 function saveSettings(){db.settings={...db.settings,logoData:db.settings.logoData||'',docHeaderStyle:docHeaderStyle.value,docContact:docContact.value.trim(),docShowContact:docShowContact.checked,toolName:toolName.value.trim()||'心理咨询师工作台',subtitle:toolSubtitle.value.trim()||'本地心理咨询记录与工作管理',practiceName:practiceName.value.trim(),counselorName:counselorName.value.trim(),pdfFooter:pdfFooter.value.trim(),themeColor:themeColor.value||'#4a778b',backupInterval:db.settings.backupInterval??14,lastBackup:db.settings.lastBackup||'',theme:theme.value,fontSize:fontSize.value,density:density.value,headerStyle:headerStyle.value,homePage:homePage.value,homeModules:Object.fromEntries([...document.querySelectorAll('#homeModuleChoices input')].map(x=>[x.dataset.module,x.checked]))};document.body.classList.toggle('dark',db.settings.theme==='dark');applyAccentColor(db.settings.themeColor);applyAppearance();save();markThemeChoice();toast('设置已保存')}
 async function exportBackup(){if(!confirm('注意：JSON 导出文件是明文，不受数据库加密保护。请只保存到安全位置。\n\n继续导出？'))return;await window.desktopDB.auditEvent({action:'导出',objectType:'JSON备份',detail:'明文完整备份'});db.settings.lastBackup=new Date().toISOString();window.desktopDB&&window.desktopDB.setState(JSON.stringify(db));const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='心理咨询师工作台-完整备份-'+todayLocal()+'.json';a.click();URL.revokeObjectURL(a.href);renderBackupStatus();renderBackupReminder()}
-function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.clients||!x.sessions)throw 0;if(confirm('恢复备份会替换当前数据，是否继续？')){window.desktopDB.auditEvent({action:'导入',objectType:'JSON备份',detail:f.name});x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.trash=x.trash||[];db={...blank(),...x,settings:{...blank().settings,...(x.settings||{})}};save()}}catch(_){alert('备份文件格式无效。')}e.target.value=''};r.readAsText(f)}
+function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.clients||!x.sessions)throw 0;if(confirm('恢复备份会替换当前数据，是否继续？')){window.desktopDB.auditEvent({action:'导入',objectType:'JSON备份',detail:f.name});x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.clientFiles=x.clientFiles||[];x.trash=x.trash||[];db={...blank(),...x,settings:{...blank().settings,...(x.settings||{})}};save()}}catch(_){alert('备份文件格式无效。')}e.target.value=''};r.readAsText(f)}
 async function storage(){let info=null;try{info=window.desktopDB?await window.desktopDB.info():null}catch(_){info=null}if(info){storageInfo.textContent=`${info.encrypted?'已加密本地数据库':'本地数据库'}约 ${(info.size/1024).toFixed(1)} KB · 完整性检查：${info.integrity==='ok'?'正常':'需检查'}。`;const el=document.getElementById('desktopDbInfo');if(el)el.textContent=`${info.portableMode?'便携模式（程序同目录）':'标准应用数据模式'} ｜ 数据库：${info.dbPath} ｜ 备份目录：${info.backupDir}`;}else storageInfo.textContent='未检测到桌面数据库。'}
 async function clearAll(){if(confirm('确认删除本机数据库中的全部工作台数据？此操作不可撤销，且会删除来访者、咨询记录、任务、收费及设置。')&&confirm('请再次确认：是否已完成需要的备份？')){await window.desktopDB.auditEvent({action:'清空',objectType:'工作台数据',detail:'用户确认清空业务数据'});db=blank();save();showView('dashboard')}}
 async function desktopBackup(){if(!window.desktopDB)return alert('当前不是桌面版环境。');try{await window.desktopDB.backup();db.settings.lastBackup=new Date().toISOString();await persistWorkspace('手动备份后更新备份时间');renderBackupStatus();renderBackupReminder();toast('数据库备份已完成');storage()}catch(e){alert('数据库备份失败：'+e.message)}}
@@ -1814,7 +1834,7 @@ function formDocHtml(f, r) {
     const disp = Array.isArray(v) ? v.join('、') : (v || '');
     return `<div style="margin:12px 0"><div class="muted">${esc(fd.label)}</div><div style="border-bottom:1px solid #ccc;min-height:24px;padding:4px 2px;white-space:pre-wrap">${esc(disp) || '&nbsp;'}</div></div>`;
   }).join('');
-  return docHeaderHtml(f.name) + (r ? `<p class="muted">来访者：${esc(cn(r.clientId))} · 状态：${esc(r.status || '')}${r.signedDate ? ' · 签署日期：' + esc(r.signedDate) : ''}</p>` : '') + rows + docFooterHtml();
+  return docHeaderHtml(f.name) + (f.richText ? '<div style="margin:10px 0;line-height:1.7">' + f.richText + '</div>' : '') + (r ? `<p class="muted">来访者：${esc(cn(r.clientId))} · 状态：${esc(r.status || '')}${r.signedDate ? ' · 签署日期：' + esc(r.signedDate) : ''}</p>` : '') + rows + docFooterHtml();
 }
 function printFormRecord(rid) {
   const r = (db.formRecords || []).find(x => x.id === rid); if (!r) return;
@@ -1975,7 +1995,7 @@ initAuth();
 <script>
 // ===== V3.9 效率包 =====
 function toastAction(msg,label,fn){const box=document.getElementById('toastBox');if(!box)return toast(msg);window.__toastAct=fn;box.innerHTML=esc(msg)+' <button class="secondary small" style="margin-left:10px" onclick="if(window.__toastAct)window.__toastAct();document.getElementById(\'toastBox\').style.display=\'none\'">'+esc(label)+'</button>';box.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>{box.style.display='none'},6000)}
-const TRASH_COLL={clients:'来访者',sessions:'咨询记录',events:'日程',tasks:'任务',finance:'收费记录',goals:'治疗目标',quickNotes:'随手记',templates:'记录模板',referrals:'转介资源',assessments:'量表评估',waitlist:'候补名单',riskAssessments:'风险评估',groups:'团体咨询',forms:'表单模板',formRecords:'表单记录',services:'服务项目',supervisions:'受督记录'};
+const TRASH_COLL={clients:'来访者',sessions:'咨询记录',events:'日程',tasks:'任务',finance:'收费记录',goals:'治疗目标',quickNotes:'随手记',templates:'记录模板',referrals:'转介资源',assessments:'量表评估',waitlist:'候补名单',riskAssessments:'风险评估',groups:'团体咨询',forms:'表单模板',formRecords:'表单记录',services:'服务项目',supervisions:'受督记录',clientFiles:'档案文件'};
 function trashLabel(k,it){if(!it)return '条目';const base=it.name||it.title||((it.date||'')+' '+(TRASH_COLL[k]||'条目'));return (TRASH_COLL[k]||'条目')+'：'+String(base).slice(0,40)}
 function moveToTrash(k,it){if(!it)return null;db.trash=db.trash||[];const e={id:uid(),collection:k,item:it,deletedAt:new Date().toISOString(),label:trashLabel(k,it)};db.trash.unshift(e);return e}
 function undoTrash(tid){const i=(db.trash||[]).findIndex(x=>x.id===tid);if(i<0)return;const e=db.trash[i];db.trash.splice(i,1);(db[e.collection]=db[e.collection]||[]).push(e.item);save();toast('已恢复')}
@@ -2220,6 +2240,147 @@ function enhanceChartV311(cid){const c=db.clients.find(x=>x.id===cid);if(!c)retu
  head.after(tabs);tabs.after(sum);sum.after(det);det.after(asm);
  setChartTabV311(__chartTab||'summary')}
 Object.assign(window.__I18N_EN__,{'概要':'Summary','详情':'Details','记录动态':'Notes timeline','暂无记录动态':'No activity yet','行政便签':'Administrative Note','置顶便签':'Sticky Note','取消置顶':'Unpin','联系偏好':'Contact Preferences','可以联系（电话 / 微信 / 邮件）':'OK to contact (phone / WeChat / email)','可以发送预约提醒':'OK to send appointment reminders','提醒设置':'Reminder Settings','使用默认设置（全局提醒模板 / 微信脚本）':'Use default settings (global reminder template / scripts)','使用这位来访者的自定义提醒模板':'Use a custom reminder template for this client','保存联系偏好':'Save Preferences','联系偏好已保存':'Contact preferences saved','来访者信息':'Client Info','概览数据':'Insights','已完成日程':'Completed Appointments','取消 / 爽约':'Cancellations / No-shows','收费概览':'Billing Overview','未结清余额':'Current Balance','未开票金额':'Unbilled','记录收费':'Add Payment','即将到来的日程':'Upcoming Appointments','需要关注':'Needs Attention','未签名记录':'Unsigned Notes','已排日程（未来）':'Scheduled (future)','新建日程':'New Appointment','咨询记录':'Clinical Note','量表评估':'Assessments','收费记录':'Payment','编辑档案':'Edit Client','来访者':'Clients','已取消置顶':'Unpinned'});
+</script>
+
+<script>
+// ===== V3.12 借鉴 Practice Notes：会前准备 / 模板前置 / 多服务类型 / 图标导航 / 档案文件 / 表单富文本 / 常驻右栏 / 来访者设置 =====
+function el312(id){return document.getElementById(id)}
+// ---- ④ 可折叠图标导航栏 ----
+let navCollapsed=false;try{navCollapsed=window.desktopDB&&window.desktopDB.getPref('navCollapsed')==='1'}catch(e){}
+function applyNavCollapsedV312(){const eff=navCollapsed||window.innerWidth<900;document.body.classList.toggle('nav-collapsed',eff);const b=el312('navToggleBtn');if(b)b.textContent=eff?'»':'« 收起'}
+function toggleNavV312(){navCollapsed=!navCollapsed;try{window.desktopDB.setPref('navCollapsed',navCollapsed?'1':'0')}catch(e){}applyNavCollapsedV312()}
+(function(){const nav=document.querySelector('nav');if(nav&&!el312('navToggleBtn')){const btn=document.createElement('button');btn.id='navToggleBtn';btn.className='secondary';btn.style.cssText='width:100%;margin-bottom:10px';btn.title='折叠 / 展开导航';btn.onclick=toggleNavV312;nav.prepend(btn);applyNavCollapsedV312()}})();
+window.addEventListener('resize',()=>applyNavCollapsedV312());
+// ---- 共用 ----
+const SERVICE_KINDS_V312=['心理咨询','教练','执业辅导','其他'];
+function clientKindV312(c){return c&&SERVICE_KINDS_V312.includes(c.serviceKind)?c.serviceKind:'心理咨询'}
+function tplOptionsHtmlV312(){return '<option value="">不使用模板</option>'+(db.templates||[]).filter(t=>!t.kind||t.kind==='记录').map(t=>'<option value="'+t.id+'">'+esc(t.name||'模板')+'</option>').join('')}
+let __pendingTpl='';
+const _os312=openSession;
+openSession=function(){_os312.apply(null,arguments);if(__pendingTpl&&!sId.value){try{sTemplate.value=__pendingTpl;applyTemplate(__pendingTpl)}catch(e){}}__pendingTpl=''};
+const _oed312=openEventDetail;
+openEventDetail=function(id){_oed312(id);try{const ed=el311('edNotes');if(ed&&!el312('edTplSel')){const row=document.createElement('div');row.className='row';row.style.margin='10px 0';row.innerHTML='<label style="align-self:center">记录模板</label><select id="edTplSel" style="flex:1">'+tplOptionsHtmlV312()+'</select>';const btn=ed.querySelector('button');if(btn)btn.before(row);else ed.prepend(row)}}catch(e){}};
+const _edr312=edRecord;
+edRecord=function(){const s=el312('edTplSel');__pendingTpl=s?(s.value||''):'';_edr312()};
+// ---- ① 会前准备 ----
+function prepDataV312(cid){const c=db.clients.find(x=>x.id===cid);if(!c)return null;const T=todayLocal();
+ const evs=(db.events||[]).filter(e=>e.clientId===cid&&e.date>=T&&e.status!=='已取消').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+ const sess=(db.sessions||[]).filter(x=>x.clientId===cid).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const la=[...(db.assessments||[])].filter(a=>a.clientId===cid).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ const risk=[...(db.riskAssessments||[])].filter(r=>r.clientId===cid).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ const due=(db.finance||[]).filter(f=>f.clientId===cid&&['待收款','部分收款'].includes(f.status)).reduce((n,f)=>n+Math.max(0,Number(f.amount||0)-Number(f.received||0)),0);
+ const pf=(db.formRecords||[]).filter(r=>r.clientId===cid&&r.status==='待填写');
+ const goals=(db.goals||[]).filter(g=>g.clientId===cid&&g.status!=='已完成');
+ return {c,next:evs[0]||null,last:sess[0]||null,la,risk,due,pf,goals}}
+function prepHtmlV312(cid){const d=prepDataV312(cid);if(!d)return '<p class="muted">未找到来访者</p>';const c=d.c;
+ const L=d.last;const last=L?('<p><b>日期：</b>'+esc(L.date||'')+'（'+esc(L.template||L.type||'咨询记录')+'）</p>'
+  +((L.presenting||L.focus||L.keyFocus)?'<p><b>主诉 / 主题：</b>'+esc(L.presenting||L.focus||L.keyFocus)+'</p>':'')
+  +(L.work?'<p><b>咨询师工作：</b>'+esc(L.work)+'</p>':'')
+  +(L.keyRisk?'<p><b>风险要点：</b>'+esc(L.keyRisk)+'</p>':'')
+  +((L.next||L.keyNext)?'<p><b>下次关注：</b>'+esc(L.next||L.keyNext)+'</p>':'')):'<p class="muted">暂无历史记录</p>';
+ const riskTxt=d.risk?esc(d.risk.level||d.risk.riskLevel||d.risk.conclusion||d.risk.summary||'已评估')+'（'+esc(d.risk.date||'')+'）'+(d.risk.watch?' · 持续关注':''):'暂无';
+ return '<h3 style="margin-top:0">'+esc(c.name)+' · 会前准备</h3>'
+ +(d.next?'<p><b>下一次日程：</b>'+esc(d.next.date+' '+(d.next.time||'')+' · '+(d.next.title||'心理咨询')+(d.next.modality?' · '+d.next.modality:''))+'</p>':'<p class="muted">暂无已排日程</p>')
+ +'<h4>上次记录要点</h4>'+last
+ +'<p><b>最近量表：</b>'+(d.la?esc((d.la.scale||d.la.type||'量表')+' '+d.la.total+' 分（'+(d.la.date||'')+'）'):'暂无')+'</p>'
+ +'<p><b>最近风险评估：</b>'+riskTxt+'</p>'
+ +'<p><b>未结费用：</b>¥'+d.due+'　<b>待填写表单：</b>'+d.pf.length+' 份</p>'
+ +(d.goals.length?'<p><b>进行中的目标：</b>'+d.goals.map(g=>esc(g.title||'')).filter(Boolean).join('；')+'</p>':'')}
+let __prepCid='';
+function openPrepV312(cid){__prepCid=cid;el312('prepBody').innerHTML=prepHtmlV312(cid);el312('prepDialog').showModal()}
+function printPrepV312(){exportTitle.textContent='会前准备单';exportBody.innerHTML=prepHtmlV312(__prepCid);el312('prepDialog').close();exportView()}
+const _rtw312=renderTodayWorkspace;
+renderTodayWorkspace=function(){_rtw312();try{renderPrepCardV312()}catch(e){}};
+function renderPrepCardV312(){const sec=el312('dashboard');if(!sec)return;let card=el312('prepCard312');
+ if(!card){card=document.createElement('div');card.className='card';card.id='prepCard312';const anchor=sec.querySelector('.between.row');if(anchor)anchor.after(card);else sec.prepend(card)}
+ const T=todayLocal();const tm=new Date(T+'T00:00:00');tm.setDate(tm.getDate()+1);const tmS=tm.getFullYear()+'-'+String(tm.getMonth()+1).padStart(2,'0')+'-'+String(tm.getDate()).padStart(2,'0');
+ const evs=(db.events||[]).filter(e=>e.clientId&&(e.date===T||e.date===tmS)&&e.status!=='已取消').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+ if(!evs.length){card.style.display='none';return}card.style.display='';
+ card.innerHTML='<div class="between row"><h3 style="margin:0">会前准备</h3><span class="muted">今天与明天的咨询，先看一页准备单</span></div>'+evs.map(e=>{const cl=db.clients.find(x=>x.id===e.clientId);return '<div class="cip-row"><span>'+esc(e.date.slice(5)+' '+(e.time||''))+' · '+esc(cl?cl.name:'')+'</span><button class="secondary" onclick="openPrepV312(\''+e.clientId+'\')">会前准备</button></div>'}).join('')}
+// ---- ⑦ 常驻右栏（与 i 面板共用内容） ----
+function cipHtmlV312(cid,withHead){const c=db.clients.find(x=>x.id===cid);if(!c)return '';const T=todayLocal();
+ const sess=(db.sessions||[]).filter(x=>x.clientId===cid),evs=(db.events||[]).filter(x=>x.clientId===cid);
+ const done=evs.filter(e=>e.status==='已完成').length,canc=evs.filter(e=>['已取消','迟到取消','爽约'].includes(e.status)).length;
+ const due=(db.finance||[]).filter(f=>f.clientId===cid&&['待收款','部分收款'].includes(f.status)).reduce((n,f)=>n+Math.max(0,Number(f.amount||0)-Number(f.received||0)),0);
+ const unb=(db.finance||[]).filter(f=>f.clientId===cid&&f.invoiceStatus==='未开票').reduce((n,f)=>n+Math.max(0,Number(f.amount||0)-Number(f.received||0)),0);
+ const next=evs.filter(e=>e.date>=T&&e.status!=='已取消').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,3);
+ const unsigned=sess.filter(x=>!x.signedAt).length,pf=(db.formRecords||[]).filter(r=>r.clientId===cid&&r.status==='待填写').length;
+ return (withHead?'<div class="sticky-note" style="margin-bottom:14px"><b>'+esc(c.name)+'</b><div class="muted">'+esc(c.status||'')+(c.dob?' · '+esc(c.dob)+ageTextV311(c.dob):'')+'</div></div>':'')
+ +'<div class="cip-card"><h3>概览数据</h3><div class="cip-row"><span>咨询记录</span><b>'+sess.length+'</b></div><div class="cip-row"><span>已完成日程</span><b>'+done+'</b></div><div class="cip-row"><span>取消 / 爽约</span><b>'+canc+'</b></div></div>'
+ +'<div class="cip-card"><h3>收费概览</h3><div class="cip-row"><span>未结清余额</span><b>¥'+due+'</b></div><div class="cip-row"><span>未开票金额</span><b>¥'+unb+'</b></div><button class="primary" style="width:100%;margin-top:10px" onclick="closeClientInfoV311();openFinance(\'\',\''+cid+'\')">记录收费</button></div>'
+ +'<div class="cip-card"><h3>即将到来的日程</h3>'+(next.length?next.map(e=>'<div class="cip-row"><span>'+esc(e.date+' '+(e.time||''))+'</span><span>'+esc(e.title||'')+'</span></div>').join(''):'<p class="muted">暂无</p>')+'</div>'
+ +'<div class="cip-card"><h3>需要关注</h3><div class="cip-row"><span>未签名记录</span><b>'+unsigned+'</b></div><div class="cip-row"><span>待填写表单</span><b>'+pf+'</b></div><div class="cip-row"><span>已排日程（未来）</span><b>'+evs.filter(e=>e.date>=T&&e.status!=='已取消').length+'</b></div></div>'}
+renderClientInfoV311=function(cid){if(!db.clients.find(x=>x.id===cid))return;el311('cipBody').innerHTML=cipHtmlV312(cid,true);el311('clientInfoPanel').classList.add('open');el311('clientInfoPanel').setAttribute('aria-hidden','false')};
+// ---- ③ 多服务类型：建档清单按类型 ----
+const CK_BASE_V312=[['consent','服务协议 / 知情同意'],['confidentiality','保密原则及保密例外'],['payment','收费标准及付款方式'],['policy','取消 / 改期政策'],['contact','联系方式'],['emergency','紧急联系人 / 紧急情况安排'],['onlineSafety','网络咨询所在地 / 紧急处理方式'],['minor','未成年人及监护人事项'],['referral','转介 / 精神科或医疗信息'],['privacy','数据保存及隐私说明'],['sensitiveConsent','敏感个人信息单独同意']];
+const CK_KIND_V312={'心理咨询':CK_BASE_V312,
+'教练':[['consent','教练服务协议 / 知情同意'],['confidentiality','保密原则及保密例外'],['payment','收费标准及付款方式'],['policy','取消 / 改期政策'],['contact','联系方式'],['privacy','数据保存及隐私说明'],['sensitiveConsent','敏感个人信息单独同意'],['coachBoundary','教练与心理咨询的边界说明'],['coachGoals','目标设定与行动计划方式']],
+'执业辅导':[['consent','执业辅导协议 / 知情同意'],['confidentiality','保密原则及个案匿名化要求'],['payment','收费标准及付款方式'],['policy','取消 / 改期政策'],['contact','联系方式'],['privacy','数据保存及隐私说明'],['consulRecord','辅导记录与反馈方式'],['consulScope','辅导范围与议题说明']],
+'其他':[['consent','服务协议 / 知情同意'],['payment','收费标准及付款方式'],['policy','取消 / 改期政策'],['contact','联系方式'],['privacy','数据保存及隐私说明']]};
+function checklistItemsV312(c){return CK_KIND_V312[clientKindV312(c)]||CK_BASE_V312}
+// ---- ⑧ 来访者设置 ----
+function csCkHtmlV312(c,kind,states){return '<h4>建档清单（'+esc(kind)+'）</h4>'+(CK_KIND_V312[kind]||CK_BASE_V312).map(([k,l])=>'<label class="pref-row"><input type="checkbox" class="cs-ck" data-k="'+k+'" '+(states[k]?'checked':'')+'> '+esc(l)+'</label>').join('')}
+function renderCsChecklistV312(cid){const c=db.clients.find(x=>x.id===cid);const wrap=el311('csCkWrap');if(!c||!wrap)return;const states={...(c.checklist||{})};document.querySelectorAll('.cs-ck').forEach(x=>{states[x.dataset.k]=x.checked});wrap.innerHTML=csCkHtmlV312(c,el311('csKind').value,states)}
+function clientSettingsCardV312(c){const d=document.createElement('div');d.className='card';d.id='clientSettingsCard';const kind=clientKindV312(c);const ck=c.checklist||{};
+ d.innerHTML='<h3>来访者设置</h3>'
+ +'<div class="field"><label>服务类型</label><select id="csKind" onchange="renderCsChecklistV312(\''+c.id+'\')">'+SERVICE_KINDS_V312.map(k=>'<option'+(k===kind?' selected':'')+'>'+k+'</option>').join('')+'</select></div>'
+ +'<div class="field"><label>专属收费（元 / 次，留空表示未设置）</label><input id="csFee" type="number" min="0" value="'+esc(c.defaultFee||'')+'"></div>'
+ +'<div id="csCkWrap">'+csCkHtmlV312(c,kind,ck)+'</div>'
+ +'<div class="row" style="margin-top:10px"><button class="primary" onclick="saveClientSettingsV312(\''+c.id+'\')">保存来访者设置</button></div>';
+ return d}
+function saveClientSettingsV312(cid){const c=db.clients.find(x=>x.id===cid);if(!c)return;c.serviceKind=el311('csKind').value;c.defaultFee=el311('csFee').value;c.checklist=c.checklist||{};document.querySelectorAll('.cs-ck').forEach(x=>{c.checklist[x.dataset.k]=x.checked});c.updatedAt=new Date().toISOString();save();toast('来访者设置已保存');viewClient(cid)}
+// ---- ⑤ 档案文件 ----
+let __fileCid='';
+function clientFilesHtmlV312(c){const fs=(db.clientFiles||[]).filter(f=>f.clientId===c.id).sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
+ return '<div class="between row"><h3 style="margin:0">档案文件</h3><button class="secondary" onclick="pickClientFileV312(\''+c.id+'\')">+ 上传文件</button></div>'
+ +(fs.length?fs.map(f=>'<div class="cip-row"><span>'+esc(f.name)+' <span class="muted">'+Math.max(1,Math.round((f.size||0)/1024))+' KB · '+esc((f.addedAt||'').slice(0,10))+'</span></span><span><button class="secondary" onclick="downloadClientFileV312(\''+f.id+'\')">下载</button> <button class="secondary" onclick="del(\'clientFiles\',\''+f.id+'\');viewClient(\''+c.id+'\')">删除</button></span></div>').join(''):'<p class="muted">暂无文件。上传的档案文件保存在本机数据库中（单个不超过 2 MB）。</p>')}
+function pickClientFileV312(cid){__fileCid=cid;const inp=el312('clientFileInput');inp.value='';inp.click()}
+function clientFileChosenV312(inp){const f=inp.files&&inp.files[0];if(!f)return;if(f.size>2*1024*1024){alert('文件超过 2 MB 上限。');return}const r=new FileReader();r.onload=()=>{db.clientFiles=db.clientFiles||[];db.clientFiles.unshift({id:uid(),clientId:__fileCid,name:f.name,size:f.size,addedAt:new Date().toISOString(),dataUrl:String(r.result)});save();toast('文件已保存到档案');viewClient(__fileCid)};r.readAsDataURL(f)}
+function downloadClientFileV312(fid){const f=(db.clientFiles||[]).find(x=>x.id===fid);if(!f)return;const a=document.createElement('a');a.href=f.dataUrl;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+// ---- 档案增强 V3.12 ----
+setChartTabV311=function(t){__chartTab=t;['summary','details','assess','settings'].forEach(k=>{const p=el311('chartTab'+k[0].toUpperCase()+k.slice(1));if(p)p.style.display=k===t?'block':'none'});document.querySelectorAll('[data-ctab]').forEach(b=>b.classList.toggle('active',b.dataset.ctab===t))};
+const _vc312=viewClient;
+viewClient=function(cid){_vc312(cid);try{enhanceChartV312(cid)}catch(e){}};
+function enhanceChartV312(cid){const c=db.clients.find(x=>x.id===cid);if(!c)return;const body=el311('clientDetailBody');if(!body)return;
+ const sum=el311('chartTabSummary'),det=el311('chartTabDetails'),tabs=body.querySelector('.chart-tabs'),head=body.querySelector('.chart-head');
+ if(!sum||!det||!tabs)return;
+ if(head){const meta=head.querySelector('.muted');if(meta&&!meta.dataset.kind){meta.dataset.kind='1';meta.insertAdjacentHTML('beforeend',' · 服务类型：'+esc(clientKindV312(c)))}}
+ if(!el311('chartTabSettings')){const b=document.createElement('button');b.dataset.ctab='settings';b.textContent='设置';b.setAttribute('onclick',"setChartTabV311('settings')");tabs.appendChild(b);
+  const set=document.createElement('div');set.id='chartTabSettings';set.style.display='none';
+  const prefs=el311('contactPrefsCard');if(prefs)set.appendChild(prefs);
+  set.appendChild(clientSettingsCardV312(c));det.after(set)}
+ if(!body.querySelector('.chart-layout')){const layout=document.createElement('div');layout.className='chart-layout';
+  const main=document.createElement('div');main.className='chart-main';
+  const rail=document.createElement('aside');rail.className='chart-rail no-print';rail.innerHTML=cipHtmlV312(cid,false);
+  tabs.after(layout);layout.appendChild(main);layout.appendChild(rail);
+  [sum,det,el311('chartTabAssess'),el311('chartTabSettings')].forEach(x=>{if(x)main.appendChild(x)})}
+ else{const rail=body.querySelector('.chart-rail');if(rail)rail.innerHTML=cipHtmlV312(cid,false)}
+ if(!el311('chartPrepCard')){const pc=document.createElement('div');pc.className='card';pc.id='chartPrepCard';const d=prepDataV312(cid);
+  pc.innerHTML='<div class="between row"><h3 style="margin:0">会前准备</h3><button class="secondary" onclick="openPrepV312(\''+cid+'\')">打开准备单</button></div>'
+  +(d&&d.next?'<p class="muted" style="margin-bottom:0">下一次：'+esc(d.next.date+' '+(d.next.time||''))+'</p>':'<p class="muted" style="margin-bottom:0">暂无已排日程</p>')
+  +(d&&d.last&&(d.last.next||d.last.keyNext)?'<p style="margin-bottom:0"><b>上次关注：</b>'+esc(d.last.next||d.last.keyNext)+'</p>':'');
+  sum.prepend(pc)}
+ if(!el311('chartTplRow')){const tr=document.createElement('div');tr.className='card';tr.id='chartTplRow';
+  tr.innerHTML='<div class="between row"><h3 style="margin:0">写记录</h3></div><div class="row" style="margin-top:10px"><select id="chartTplSel" style="flex:1">'+tplOptionsHtmlV312()+'</select><button class="primary" onclick="chartWriteNoteV312(\''+cid+'\')">按模板写记录</button></div><p class="muted" style="margin-bottom:0">先选模板再打开编辑器，模板框架会自动套用。</p>';
+  el311('chartPrepCard').after(tr)}
+ const ckCard=[...det.querySelectorAll('.card')].find(k=>{const h=k.querySelector('h3');return h&&h.textContent.trim()==='建档清单'});
+ if(ckCard){const list=ckCard.querySelector('.checklist');if(list){const ck=c.checklist||{};const items=checklistItemsV312(c).map(([k,l])=>[k,l,!!ck[k]]);(ck.custom||[]).forEach(x=>items.push(['__c',x.label,!!x.checked]));
+  list.innerHTML=items.map(([k,l,on])=>'<div class="checkitem"><span>'+(on?'✓':'○')+'</span><span>'+esc(l)+'</span></div>').join('')}}
+ if(!el311('clientFilesCard')){const fc=document.createElement('div');fc.className='card';fc.id='clientFilesCard';fc.innerHTML=clientFilesHtmlV312(c);det.appendChild(fc)}
+ setChartTabV311(__chartTab||'summary')}
+function chartWriteNoteV312(cid){const s=el311('chartTplSel');__pendingTpl=s?(s.value||''):'';openSession('',cid)}
+// ---- ③ 建档对话框服务类型 ----
+const _oc312=openClient;
+openClient=function(cid){_oc312(cid);try{const dlg=el311('clientDialog');if(dlg&&!el312('cServiceKind')){const field=document.createElement('div');field.className='field';field.innerHTML='<label>服务类型</label><select id="cServiceKind">'+SERVICE_KINDS_V312.map(k=>'<option>'+k+'</option>').join('')+'</select>';const anchor=el311('cStatus');const host=anchor?(anchor.closest('.field')||anchor.parentElement):null;if(host&&host.parentElement)host.parentElement.insertBefore(field,host.nextSibling);else dlg.appendChild(field)}const c=(db.clients||[]).find(x=>x.id===cid);const sel=el312('cServiceKind');if(sel)sel.value=c?clientKindV312(c):'心理咨询'}catch(e){}};
+const _sc312=saveClient;
+saveClient=function(){_sc312();try{const sel=el312('cServiceKind');if(!sel)return;const id=el311('cId').value;const c=(db.clients||[]).find(x=>x.id===id)||(db.clients||[]).find(x=>x.name===el311('cName').value);if(c){c.serviceKind=sel.value;c.updatedAt=new Date().toISOString();save()}}catch(e){}};
+// ---- ⑥ 表单富文本正文 ----
+function rtCmdV312(cmd){try{document.execCommand(cmd,false,null)}catch(e){}const ed=el312('ftRich');if(ed)ed.focus()}
+const _oft312=openFormTpl;
+openFormTpl=function(id){_oft312(id);try{const dlg=el311('formTplDialog');if(dlg&&!el312('ftRich')){const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML='<label>说明 / 同意正文（富文本，可选）</label><div class="rt-toolbar"><button type="button" class="secondary" onmousedown="event.preventDefault();rtCmdV312(\'bold\')"><b>B</b></button> <button type="button" class="secondary" onmousedown="event.preventDefault();rtCmdV312(\'italic\')"><i>I</i></button> <button type="button" class="secondary" onmousedown="event.preventDefault();rtCmdV312(\'underline\')"><u>U</u></button> <button type="button" class="secondary" onmousedown="event.preventDefault();rtCmdV312(\'insertUnorderedList\')">列表</button></div><div id="ftRich" class="rt-editor" contenteditable="true"></div>';const ft=el311('ftArchived');const host=ft?(ft.closest('p')||ft.closest('.field')||ft.parentElement):null;if(host&&host.parentElement)host.parentElement.insertBefore(wrap,host.nextSibling);else dlg.appendChild(wrap)}const f=(db.forms||[]).find(x=>x.id===id);const ed=el312('ftRich');if(ed)ed.innerHTML=f?(f.richText||''):''}catch(e){}};
+const _sft312=saveFormTpl;
+saveFormTpl=function(){_sft312();try{const ed=el312('ftRich');if(!ed)return;const id=el311('ftId').value;const f=(db.forms||[]).find(x=>x.id===id)||(db.forms||[]).find(x=>x.title===el311('ftName').value||x.name===el311('ftName').value);if(f){f.richText=ed.innerHTML;save()}}catch(e){}};
+Object.assign(window.__I18N_EN__,{'会前准备':'Pre-session Prep','会前准备单':'Session Prep Sheet','打开准备单':'Open Prep Sheet','上次记录要点':'Last Note Highlights','主诉 / 主题':'Presenting / Focus','咨询师工作':'Therapist Work','风险要点':'Risk Points','下次关注':'Focus Next Time','最近量表':'Latest Assessment','最近风险评估':'Latest Risk Assessment','进行中的目标':'Active Goals','暂无已排日程':'No upcoming appointment','今天与明天的咨询，先看一页准备单':'Today and tomorrow: review a one-page prep sheet first','写记录':'Write Note','按模板写记录':'Write with Template','先选模板再打开编辑器，模板框架会自动套用。':'Pick a template first; its framework is applied when the editor opens.','记录模板':'Note Template','服务类型':'Service Type','心理咨询':'Therapy','教练':'Coaching','执业辅导':'Practice Consultation','其他':'Other','来访者设置':'Client Settings','专属收费（元 / 次，留空表示未设置）':'Client Fee (per session, blank = unset)','保存来访者设置':'Save Client Settings','来访者设置已保存':'Client settings saved','档案文件':'Client Files','上传文件':'Upload File','暂无文件。上传的档案文件保存在本机数据库中（单个不超过 2 MB）。':'No files yet. Uploaded files are stored in the local database (max 2 MB each).','文件已保存到档案':'File saved to chart','文件超过 2 MB 上限。':'File exceeds the 2 MB limit.','说明 / 同意正文（富文本，可选）':'Intro / Consent Text (rich text, optional)','列表':'List','设置':'Settings','收起':'Collapse'});
 </script>
 
 </body>
