@@ -1098,6 +1098,63 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.12 client dialog has service kind select set to coaching', w.eval(`(document.getElementById('cServiceKind')||{value:''}).value`) === '教练');
     w.eval(`document.getElementById('clientDialog').close()`);
   } catch (e) { console.error('V312 TEST ERROR', e); check('V3.12 block completed without exception', false); }
+
+  // ===== V3.13 Practice Notes batch 2 =====
+  try {
+    const T = w.eval(`todayLocal()`);
+    const cid = 'v313c';
+    w.eval(`(()=>{db.clients.push({id:'${cid}',name:'V313来访者',status:'咨询中',dob:'1991-03-02',gender:'女',contact:'v313@example.com',start:'2026-01-05',defaultFee:'',tags:[],goals:'目标',context:'背景',checklist:{},plan:{stage:'初始阶段',goals:'初始目标'},createdAt:new Date().toISOString()});
+    db.assessments.push({id:'v313a1',clientId:'${cid}',scale:'PHQ-9',date:'2026-11-01',total:14,createdAt:new Date().toISOString()});
+    db.assessments.push({id:'v313a2',clientId:'${cid}',scale:'PHQ-9',date:'${T}',total:9,createdAt:new Date().toISOString()});
+    db.riskAssessments.push({id:'v313r',clientId:'${cid}',date:'${T}',level:'中',needsReview:true,createdAt:new Date().toISOString()});
+    db.services.push({id:'v313svc',name:'个体咨询',fee:500,firstFee:'600',followFee:'450',duration:50,kind:'服务',createdAt:new Date().toISOString()});
+    save()})()`); await new Promise(r => setTimeout(r, 60));
+    // ① plan versioning
+    w.eval(`openPlan('${cid}')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.13 plan dialog has publish row', !!w.eval(`document.getElementById('planPubRow')`));
+    w.eval(`document.getElementById('pGoals').value='V313发布目标';publishPlanV313()`); await new Promise(r => setTimeout(r, 50));
+    let pc = savedState().clients.find(x => x.id === cid);
+    check('V3.13 publish stores snapshot + date', pc.plan.published && pc.plan.published.goals === 'V313发布目标' && !!pc.plan.publishedAt);
+    w.eval(`document.getElementById('pGoals').value='V313改动目标';markPlanChangedV313()`);
+    check('V3.13 changed field gets badge + status counts', !!w.eval(`document.querySelector('.plan-changed')`) && w.eval(`document.getElementById('planPubStatus').textContent`).includes('未发布修改'));
+    w.eval(`publishPlanV313()`); await new Promise(r => setTimeout(r, 50));
+    pc = savedState().clients.find(x => x.id === cid);
+    check('V3.13 second publish archives history', (pc.plan.history || []).length === 1 && pc.plan.history[0].goals === 'V313发布目标');
+    w.eval(`openPlanHistoryV313('${cid}')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.13 history dialog lists versions', w.eval(`document.getElementById('planHistBody').innerHTML`).includes('历史版本 1'));
+    w.eval(`document.getElementById('planHistDialog').close();document.getElementById('planDialog').close()`);
+    // ② risk loop: today card + review
+    w.eval(`showView('dashboard');renderTodayWorkspace()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.13 today risk card lists unreviewed', w.eval(`document.getElementById('riskCard313').style.display`) !== 'none' && w.eval(`document.getElementById('riskCard313').innerHTML`).includes('V313来访者'));
+    w.eval(`markReviewedV313('a','${cid}','v313r')`); await new Promise(r => setTimeout(r, 50));
+    check('V3.13 mark reviewed stamps assessment', !!savedState().riskAssessments.find(x => x.id === 'v313r').reviewedAt);
+    // manual flag via dialog flow
+    w.eval(`viewClient('${cid}')`); await new Promise(r => setTimeout(r, 50));
+    w.eval(`openRiskFlagV313('${cid}');document.getElementById('rfNote').value='V313手动标记';saveRiskFlagV313()`); await new Promise(r => setTimeout(r, 50));
+    check('V3.13 manual flag saved + shown in chart risk block', (savedState().clients.find(x => x.id === cid).riskFlags || []).length === 1 && w.eval(`document.getElementById('riskBlock313').innerHTML`).includes('V313手动标记'));
+    check('V3.13 rail counts unreviewed risk', w.eval(`document.querySelector('.chart-rail').innerHTML`).includes('风险待复核'));
+    // ⑤ assessment delta
+    check('V3.13 assessment delta shows -5', w.eval(`(document.getElementById('assessDelta')||{innerHTML:''}).innerHTML`).includes('较上次 -5'));
+    // ③ dual fees
+    check('V3.13 dual fee first visit 600', w.eval(`dualFeeForV313(db.services.find(s=>s.id==='v313svc'),'${cid}','2027-01-01')`) === 600);
+    w.eval(`db.sessions.push({id:'v313s',clientId:'${cid}',date:'${T}',type:'个体咨询',template:'进展记录',createdAt:new Date().toISOString()});save()`); await new Promise(r => setTimeout(r, 40));
+    check('V3.13 dual fee follow-up 450', w.eval(`dualFeeForV313(db.services.find(s=>s.id==='v313svc'),'${cid}','2027-01-01')`) === 450);
+    w.eval(`openService('v313svc')`); await new Promise(r => setTimeout(r, 40));
+    check('V3.13 service dialog shows dual fees', w.eval(`document.getElementById('svFirstFee').value`) === '600' && w.eval(`document.getElementById('svFollowFee').value`) === '450');
+    w.eval(`document.getElementById('serviceDialog').close()`);
+    // ④ keyboard queue (unsigned session v313s creates pending items)
+    w.eval(`showView('dashboard');renderTodayWorkspace()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.13 pending card visible with kb hint', w.eval(`document.getElementById('pendingCard').style.display`) !== 'none' && w.eval(`document.getElementById('pendingCard').innerHTML`).includes('J / K'));
+    w.eval(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());__pendIdx=-1;document.dispatchEvent(new KeyboardEvent('keydown',{key:'j',bubbles:true}))`);
+    check('V3.13 J key focuses first pending action', w.eval(`__pendIdx`) === 0 && !!w.eval(`document.querySelector('#pendingCard .kb-focus')`));
+    // ⑦ monthly review
+    w.eval(`showView('insights');renderInsights()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.13 insights has monthly review card', !!w.eval(`document.getElementById('mrCard')`));
+    w.eval(`openMonthlyV313()`); await new Promise(r => setTimeout(r, 40));
+    const mr = w.eval(`document.getElementById('mrBody').innerHTML`);
+    check('V3.13 monthly review has counts', mr.includes('咨询人次') && mr.includes('量表改善'));
+    w.eval(`document.getElementById('mrDialog').close()`);
+  } catch (e) { console.error('V313 TEST ERROR', e); check('V3.13 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
