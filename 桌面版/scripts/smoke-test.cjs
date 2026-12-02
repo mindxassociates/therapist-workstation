@@ -1155,6 +1155,31 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.13 monthly review has counts', mr.includes('咨询人次') && mr.includes('量表改善'));
     w.eval(`document.getElementById('mrDialog').close()`);
   } catch (e) { console.error('V313 TEST ERROR', e); check('V3.13 block completed without exception', false); }
+
+  // ===== V3.13.1 tooltips =====
+  try {
+    await new Promise(r => setTimeout(r, 150));
+    check('V3.13.1 static titles converted to bubbles', w.eval(`document.querySelectorAll('[title]').length`) === 0 && w.eval(`document.querySelectorAll('[data-tip-zh]').length`) >= 10);
+    check('V3.13.1 nav toggle has tip', w.eval(`document.getElementById('navToggleBtn').getAttribute('data-tip')`) === '折叠或展开左侧导航');
+    // dynamic content conversion via observer
+    w.eval(`(()=>{const d=document.createElement('button');d.id='tipDyn';d.setAttribute('title','动态提示');document.body.appendChild(d)})()`);
+    await new Promise(r => setTimeout(r, 120));
+    check('V3.13.1 dynamically added title converted', w.eval(`document.getElementById('tipDyn').getAttribute('data-tip')`) === '动态提示' && !w.eval(`document.getElementById('tipDyn').hasAttribute('title')`));
+    w.eval(`document.getElementById('tipDyn').remove()`);
+    // key controls decorated
+    const cid = 'v312c';
+    w.eval(`openPlan('${cid}')`); await new Promise(r => setTimeout(r, 60));
+    check('V3.13.1 publish button tip', (w.eval(`document.querySelector('#planPubRow .primary').getAttribute('data-tip-zh')`) || '').includes('发布为正式版本'));
+    w.eval(`document.getElementById('planDialog').close()`);
+    const T = w.eval(`todayLocal()`);
+    w.eval(`db.riskAssessments.push({id:'v3131r',clientId:'${cid}',date:'${T}',level:'中',needsReview:true,createdAt:new Date().toISOString()});save();showView('dashboard');renderTodayWorkspace()`); await new Promise(r => setTimeout(r, 80));
+    check('V3.13.1 mark-reviewed button tip', [...w.eval(`[...document.querySelectorAll('#riskCard313 button')].map(b=>b.getAttribute('data-tip-zh')||'')`)].some(t => t.includes('风险提醒将关闭')));
+    // language switch refreshes tips
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 150));
+    check('V3.13.1 tips translate to EN', w.eval(`document.getElementById('navToggleBtn').getAttribute('data-tip')`) === 'Collapse or expand the sidebar');
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 150));
+    check('V3.13.1 tips back to ZH', w.eval(`document.getElementById('navToggleBtn').getAttribute('data-tip')`) === '折叠或展开左侧导航');
+  } catch (e) { console.error('V3131 TEST ERROR', e); check('V3.13.1 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

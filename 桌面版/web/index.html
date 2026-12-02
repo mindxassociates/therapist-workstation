@@ -199,6 +199,17 @@ body.nav-collapsed nav button[data-view]::first-letter{font-size:15px}
 #mrDialog .modal{max-width:560px}
 #planHistDialog .modal{max-width:620px}
 </style>
+<style id="v3131css">
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(3px);background:#20303a;color:#fff;font-size:12px;font-weight:400;line-height:1.5;padding:6px 10px;border-radius:8px;white-space:normal;width:max-content;max-width:240px;text-align:left;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease,visibility .15s;z-index:300;box-shadow:0 8px 22px rgba(15,30,40,.28);letter-spacing:0;text-transform:none}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);transition-delay:.3s}
+header [data-tip]::after{bottom:auto;top:calc(100% + 8px)}
+nav [data-tip]::after{left:-2px;transform:translateY(3px);max-width:210px}
+nav [data-tip]:hover::after,nav [data-tip]:focus-visible::after{transform:translateY(0)}
+body.nav-collapsed nav [data-tip]::after{display:none}
+#clientInfoPanel [data-tip]::after,.chart-rail [data-tip]::after{left:auto;right:-2px;transform:translateY(3px)}
+#clientInfoPanel [data-tip]:hover::after,.chart-rail [data-tip]:hover::after{transform:translateY(0)}
+</style>
 </head>
 <body>
 <header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div class="lang-pill no-print" role="group" aria-label="Language"><button type="button" id="langZh" onclick="setUiLang('zh')">中文</button><button type="button" id="langEn" onclick="setUiLang('en')">EN</button></div><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
@@ -2462,6 +2473,39 @@ function enhanceChartV313(cid){const c=db.clients.find(x=>x.id===cid);if(!c)retu
  if(asm){const acard=[...asm.querySelectorAll('.card')].find(k=>{const h=k.querySelector('h3');return h&&h.textContent.trim()==='量表评估'});if(acard&&!el313('assessDelta')){const d=document.createElement('div');d.id='assessDelta';d.innerHTML=assessDeltaHtmlV313(cid);const h=acard.querySelector('h3');if(h)h.after(d)}
  const rcard=[...asm.querySelectorAll('.card')].find(k=>{const h=k.querySelector('h3');return h&&h.textContent.trim()==='危机风险评估'});if(rcard&&!el313('riskBlock313')){const d=document.createElement('div');d.id='riskBlock313';d.innerHTML=riskBlockHtmlV313(c);rcard.appendChild(d)}}}
 Object.assign(window.__I18N_EN__,{'发布方案':'Publish Plan','历史版本':'Version History','已变更':'Changed','尚未发布正式版本':'No published version yet','方案已发布':'Plan published','方案历史版本':'Plan Version History','当前发布版':'Current Published','查看方案历史':'View Plan History','风险待复核':'Risk Awaiting Review','标记已复核':'Mark Reviewed','已标记复核':'Marked reviewed','添加风险标记':'Add Risk Flag','风险标记已添加':'Risk flag added','标记内容':'Flag Note','保存标记':'Save Flag','需要复核（在今日页与档案中持续提醒，直到标记已复核）':'Needs review (stays on Today and in the chart until marked reviewed)','首次费用（元，可选）':'First-session Fee (optional)','后续费用（元，可选）':'Follow-up Fee (optional)','本月回顾':'Monthly Review','生成回顾':'Build Review','咨询人次':'Sessions','咨询人数':'Clients Seen','已完成日程':'Completed Appointments','新建档':'New Clients','本月收款':'Collected This Month','本月新增未结清':'New Outstanding This Month','本月未签名记录':'Unsigned Notes This Month','较上次':'vs last','最新':'latest'});
+</script>
+
+<script>
+// ===== V3.13.1 提示气泡：统一气泡样式 + title 自动转换 + 关键控件补提示 =====
+function el3131(id){return document.getElementById(id)}
+function tipLangV3131(){try{return i18nState&&i18nState.lang==='en'?'en':'zh'}catch(e){return 'zh'}}
+function refreshTipElV3131(e){const zh=e.getAttribute('data-tip-zh');if(!zh)return;e.setAttribute('data-tip',tipLangV3131()==='en'?((window.__I18N_EN__||{})[zh]||zh):zh)}
+function refreshAllTipsV3131(){document.querySelectorAll('[data-tip-zh]').forEach(refreshTipElV3131)}
+function setTipV3131(e,zh){if(!e||!zh)return;e.setAttribute('data-tip-zh',zh);refreshTipElV3131(e)}
+function convertTipElV3131(e){const t=e.getAttribute('title');if(t){e.setAttribute('data-tip-zh',t);e.removeAttribute('title');refreshTipElV3131(e)}}
+function convertTipsV3131(root){const r=root&&root.nodeType===1?root:document;if(r.hasAttribute&&r.hasAttribute('title'))convertTipElV3131(r);if(r.querySelectorAll)r.querySelectorAll('[title]').forEach(convertTipElV3131)}
+function decorateTipsV3131(){setTipV3131(el3131('navToggleBtn'),'折叠或展开左侧导航');
+ document.querySelectorAll('#planPubRow .primary').forEach(b=>setTipV3131(b,'把当前草稿发布为正式版本，旧版本存入历史'));
+ document.querySelectorAll('#planPubRow .secondary').forEach(b=>setTipV3131(b,'查看以往发布过的方案版本'));
+ document.querySelectorAll('#riskCard313 button, #riskBlock313 button, #prepCard312 button, #chartPrepCard button').forEach(b=>{const t=(b.textContent||'').trim();if(t==='标记已复核')setTipV3131(b,'确认已复核：这条风险提醒将关闭');else if(t==='会前准备'||t==='打开准备单')setTipV3131(b,'一页看清：上次要点、最近量表、未结费用')});
+ const add=document.querySelector('.chart-head .add-wrap .primary');if(add)setTipV3131(add,'新建日程、咨询记录、行政便签、量表或收费');
+ setTipV3131(el3131('svFirstFee'),'这位来访者的第一次咨询按此收费；留空则用默认费用');
+ setTipV3131(el3131('svFollowFee'),'第二次起按此收费；留空则用默认费用');
+ setTipV3131(el3131('csFee'),'只对这位来访者生效的收费，留空表示未设置')}
+const _sl3131=setUiLang;
+setUiLang=function(l,skip){_sl3131(l,skip);setTimeout(refreshAllTipsV3131,60)};
+const _vc3131=viewClient;
+viewClient=function(cid){_vc3131(cid);try{decorateTipsV3131()}catch(e){}};
+const _rtw3131=renderTodayWorkspace;
+renderTodayWorkspace=function(){_rtw3131();try{decorateTipsV3131()}catch(e){}};
+const _op3131=openPlan;
+openPlan=function(cid){_op3131(cid);try{decorateTipsV3131()}catch(e){}};
+const _osv3131=openService;
+openService=function(id){_osv3131(id);try{decorateTipsV3131()}catch(e){}};
+convertTipsV3131(document);
+decorateTipsV3131();
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){if(m.target.nodeType===1)convertTipsV3131(m.target)}else{m.addedNodes.forEach(n=>{if(n.nodeType===1)convertTipsV3131(n)})}}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
+Object.assign(window.__I18N_EN__,{'折叠或展开左侧导航':'Collapse or expand the sidebar','把当前草稿发布为正式版本，旧版本存入历史':'Publish this draft as the official version; the previous one goes to history','查看以往发布过的方案版本':'View previously published plan versions','确认已复核：这条风险提醒将关闭':'Confirm reviewed: this risk alert will close','一页看清：上次要点、最近量表、未结费用':'One page: last-note highlights, latest scores, balance','新建日程、咨询记录、行政便签、量表或收费':'New appointment, session note, admin note, assessment or charge','这位来访者的第一次咨询按此收费；留空则用默认费用':"Charged for a client's first session; blank uses the default fee",'第二次起按此收费；留空则用默认费用':'Charged from the second session on; blank uses the default fee','只对这位来访者生效的收费，留空表示未设置':'Fee for this client only; blank means unset','来访者信息':'Client Info','隐藏来访者姓名（Shift+P）':'Hide client names (Shift+P)','显示密码':'Show password','删除这条自定义句式':'Delete this custom phrase','收藏到「★ 我的常用」':'Save to favorites'});
 </script>
 
 </body>
