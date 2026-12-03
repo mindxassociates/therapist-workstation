@@ -210,6 +210,20 @@ body.nav-collapsed nav [data-tip]::after{display:none}
 #clientInfoPanel [data-tip]::after,.chart-rail [data-tip]::after{left:auto;right:-2px;transform:translateY(3px)}
 #clientInfoPanel [data-tip]:hover::after,.chart-rail [data-tip]:hover::after{transform:translateY(0)}
 </style>
+<style id="v3132css">
+.lock-screen{background:linear-gradient(140deg,#0B3B38 0%,#10504A 42%,#2C5F74 78%,#4A778B 100%);padding:24px}
+.lock-box{width:min(430px,100%);border-radius:24px;padding:36px 36px 30px;box-shadow:0 24px 60px rgba(4,24,22,.38);border:1px solid rgba(255,255,255,.3)}
+.lock-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:6px}
+.lock-mark{width:66px;height:66px;border-radius:18px;background:linear-gradient(140deg,#0E4A44,#4A778B);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(11,59,56,.35)}
+.lock-name{font-size:16.5px;font-weight:700;letter-spacing:.02em}
+.lock-sub{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.lock-box h2{font-size:21px;margin:12px 0 6px;text-align:center}
+.lock-box #lockHelp{text-align:center;margin:0 0 6px}
+.lock-box label{display:block;font-size:13px;font-weight:600;margin:15px 0 6px}
+.lock-box input{width:100%;padding:11px 12px;border-radius:10px;font-size:14.5px;box-sizing:border-box}
+.lock-box .primary{width:100%;padding:12px;font-size:15px;border-radius:10px;margin-top:20px}
+.lock-foot{margin:16px 0 0;font-size:12.5px;line-height:1.65;text-align:center}
+</style>
 </head>
 <body>
 <header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div class="lang-pill no-print" role="group" aria-label="Language"><button type="button" id="langZh" onclick="setUiLang('zh')">中文</button><button type="button" id="langEn" onclick="setUiLang('en')">EN</button></div><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
@@ -2506,6 +2520,18 @@ convertTipsV3131(document);
 decorateTipsV3131();
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){if(m.target.nodeType===1)convertTipsV3131(m.target)}else{m.addedNodes.forEach(n=>{if(n.nodeType===1)convertTipsV3131(n)})}}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
 Object.assign(window.__I18N_EN__,{'折叠或展开左侧导航':'Collapse or expand the sidebar','把当前草稿发布为正式版本，旧版本存入历史':'Publish this draft as the official version; the previous one goes to history','查看以往发布过的方案版本':'View previously published plan versions','确认已复核：这条风险提醒将关闭':'Confirm reviewed: this risk alert will close','一页看清：上次要点、最近量表、未结费用':'One page: last-note highlights, latest scores, balance','新建日程、咨询记录、行政便签、量表或收费':'New appointment, session note, admin note, assessment or charge','这位来访者的第一次咨询按此收费；留空则用默认费用':"Charged for a client's first session; blank uses the default fee",'第二次起按此收费；留空则用默认费用':'Charged from the second session on; blank uses the default fee','只对这位来访者生效的收费，留空表示未设置':'Fee for this client only; blank means unset','来访者信息':'Client Info','隐藏来访者姓名（Shift+P）':'Hide client names (Shift+P)','显示密码':'Show password','删除这条自定义句式':'Delete this custom phrase','收藏到「★ 我的常用」':'Save to favorites'});
+</script>
+
+<script>
+// ===== V3.13.2 登录页品牌区 + 首次设置说明 =====
+(function(){const box=document.querySelector('.lock-box');if(!box||document.getElementById('lockBrand'))return;
+ const b=document.createElement('div');b.id='lockBrand';b.className='lock-brand';
+ b.innerHTML='<div class="lock-mark"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="12.5"/><path d="M24 30v-6"/><path d="M24 23.5c-4.6 0-7.2-2.7-7.6-6.9 4.2 0 7 2.3 7.6 6.9z" fill="#fff" stroke="none"/><path d="M24 23.5c4.6 0 7.2-2.7 7.6-6.9-4.2 0-7 2.3-7.6 6.9z" fill="#fff" stroke="none"/></svg></div><div class="lock-name">心理咨询师工作台</div><div class="lock-sub">THERAPIST WORKSTATION</div>';
+ box.insertBefore(b,box.firstChild);
+ const sf=document.getElementById('setupFields');
+ if(sf&&!document.getElementById('setupFoot')){const p=document.createElement('p');p.id='setupFoot';p.className='lock-foot muted';p.textContent='管理员账户可以管理本机全部数据与用户账户，请妥善保管登录密码。';sf.appendChild(p)}
+ Object.assign(window.__I18N_EN__,{'管理员账户可以管理本机全部数据与用户账户，请妥善保管登录密码。':'The administrator account manages all local data and user accounts. Keep the password safe.'});
+})();
 </script>
 
 </body>

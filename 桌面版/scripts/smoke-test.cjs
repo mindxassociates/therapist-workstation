@@ -1180,6 +1180,14 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 150));
     check('V3.13.1 tips back to ZH', w.eval(`document.getElementById('navToggleBtn').getAttribute('data-tip')`) === '折叠或展开左侧导航');
   } catch (e) { console.error('V3131 TEST ERROR', e); check('V3.13.1 block completed without exception', false); }
+
+  // ===== V3.13.2 icon + lock screen =====
+  try {
+    check('V3.13.2 lock brand header injected', !!w.eval(`document.getElementById('lockBrand')`) && w.eval(`document.querySelectorAll('#lockBrand svg circle').length`) === 2);
+    check('V3.13.2 lock css present', !!w.eval(`document.getElementById('v3132css')`));
+    check('V3.13.2 setup footnote added', (w.eval(`(document.getElementById('setupFoot')||{}).textContent`) || '').includes('管理员账户可以管理本机全部数据'));
+    check('V3.13.2 brand name shown', w.eval(`document.querySelector('.lock-name').textContent`) === '心理咨询师工作台');
+  } catch (e) { console.error('V3132 TEST ERROR', e); check('V3.13.2 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
