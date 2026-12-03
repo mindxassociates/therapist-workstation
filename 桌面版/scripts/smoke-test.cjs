@@ -1188,6 +1188,34 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.13.2 setup footnote added', (w.eval(`(document.getElementById('setupFoot')||{}).textContent`) || '').includes('管理员账户可以管理本机全部数据'));
     check('V3.13.2 brand name shown', w.eval(`document.querySelector('.lock-name').textContent`) === '心理咨询师工作台');
   } catch (e) { console.error('V3132 TEST ERROR', e); check('V3.13.2 block completed without exception', false); }
+
+  // ===== V3.14.0 lock pill / module manager / dnd / icons / wx toggle =====
+  try {
+    check('V3.14.0 lock language pill exists', !!w.eval(`document.getElementById('lockLang')`) && w.eval(`document.querySelectorAll('#lockLang button').length`) === 2);
+    w.eval(`document.querySelector('#lockLang button[data-lang="en"]').click()`); await new Promise(r => setTimeout(r, 120));
+    check('V3.14.0 pill switches language pre-setup', w.eval(`i18nState.lang`) === 'en' && w.eval(`document.querySelector('#lockLang button[data-lang="en"]').classList.contains('on')`));
+    w.eval(`document.querySelector('#lockLang button[data-lang="zh"]').click()`); await new Promise(r => setTimeout(r, 120));
+    check('V3.14.0 password eye keeps absolute position marker', w.eval(`(()=>{const e=document.querySelector('#setupFields .password-eye');return e&&(e.getAttribute('data-tip-keep')==='1'||getComputedStyle(e).position==='absolute')})()`));
+    check('V3.14.0 nav icons decorated', w.eval(`document.querySelectorAll('nav button[data-view] .nav-ico svg').length`) >= 20 && !!w.eval(`document.querySelector('nav button[data-view="calendar"] .nav-txt')`));
+    check('V3.14.0 nav section renamed to 记录', w.eval(`[...document.querySelectorAll('.nav-parent span')].some(x=>x.textContent.trim()==='记录')`));
+    check('V3.14.0 nav buttons draggable', w.eval(`[...document.querySelectorAll('nav>button[data-view]')].some(b=>b.dataset.view==='clients'&&b.getAttribute('draggable')==='true')`));
+    check('V3.14.0 module manager built', !!w.eval(`document.getElementById('moduleMgr')`) && w.eval(`document.querySelectorAll('#modRows .mod-row').length`) >= 20);
+    // hide a module
+    w.eval(`(()=>{const c=document.querySelector('[data-mod-vis="waitlist"]');c.checked=false;c.onchange()})()`);
+    check('V3.14.0 hiding module hides nav button', w.eval(`document.querySelector('nav>button[data-view="waitlist"], .nav-children button[data-view="waitlist"]').style.display`) === 'none');
+    w.eval(`(()=>{const c=document.querySelector('[data-mod-vis="waitlist"]');c.checked=true;c.onchange()})()`);
+    check('V3.14.0 unhiding restores nav button', w.eval(`document.querySelector('.nav-children button[data-view="waitlist"]').style.display`) === '');
+    // wechat toggle
+    w.eval(`(()=>{const c=document.getElementById('wxToggle');c.checked=false;c.onchange()})()`);
+    check('V3.14.0 wx toggle hides wx buttons', w.eval(`document.body.classList.contains('wx-off')`) && w.eval(`document.querySelectorAll('[data-wx]').length`) >= 1);
+    w.eval(`(()=>{const c=document.getElementById('wxToggle');c.checked=true;c.onchange()})()`);
+    // ics accept + note
+    check('V3.14.0 ics accept includes .ical', (w.eval(`document.getElementById('icsFile').getAttribute('accept')`) || '').includes('.ical'));
+    // sample client string translated in EN
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 120));
+    check('V3.14.0 sample-client string in EN dict', w.eval(`window.__I18N_EN__['添加一位虚构示例来访者']`) === 'Add a sample client (fictional)');
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 120));
+  } catch (e) { console.error('V314 TEST ERROR', e); check('V3.14.0 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

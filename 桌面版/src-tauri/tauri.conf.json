@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "心理咨询师工作台",
-  "version": "3.13.2",
+  "productName": "Therapist Workstation",
+  "version": "3.14.0",
   "identifier": "us.mindx.therapistworkstation",
   "build": {
     "frontendDist": "../web"
@@ -10,12 +10,13 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "心理咨询师工作台",
-        "width": 1440,
-        "height": 920,
-        "minWidth": 980,
-        "minHeight": 680,
-        "resizable": true
+        "title": "Therapist Workstation",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 900,
+        "minHeight": 620,
+        "resizable": true,
+        "center": true
       }
     ],
     "security": {
