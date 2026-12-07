@@ -1198,7 +1198,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.14.0 password eye keeps absolute position marker', w.eval(`(()=>{const e=document.querySelector('#setupFields .password-eye');return e&&(e.getAttribute('data-tip-keep')==='1'||getComputedStyle(e).position==='absolute')})()`));
     check('V3.14.0 nav icons decorated', w.eval(`document.querySelectorAll('nav button[data-view] .nav-ico svg').length`) >= 20 && !!w.eval(`document.querySelector('nav button[data-view="calendar"] .nav-txt')`));
     check('V3.14.0 nav section renamed to 记录', w.eval(`[...document.querySelectorAll('.nav-parent span')].some(x=>x.textContent.trim()==='记录')`));
-    check('V3.14.0 nav buttons draggable', w.eval(`[...document.querySelectorAll('nav>button[data-view]')].some(b=>b.dataset.view==='clients'&&b.getAttribute('draggable')==='true')`));
+    check('V3.14.0 nav buttons draggable', w.eval(`document.querySelector('nav>button[data-view=clients], nav > button[data-view="clients"]') !== null && [...document.querySelectorAll('[data-pdrag]')].length >= 10`));
     check('V3.14.0 module manager built', !!w.eval(`document.getElementById('moduleMgr')`) && w.eval(`document.querySelectorAll('#modRows .mod-row').length`) >= 20);
     // hide a module
     w.eval(`(()=>{const c=document.querySelector('[data-mod-vis="waitlist"]');c.checked=false;c.onchange()})()`);
@@ -1216,6 +1216,59 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.14.0 sample-client string in EN dict', w.eval(`window.__I18N_EN__['添加一位虚构示例来访者']`) === 'Add a sample client (fictional)');
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 120));
   } catch (e) { console.error('V314 TEST ERROR', e); check('V3.14.0 block completed without exception', false); }
+
+  // ===== V3.14.1 header defaults + collapse label bilingual =====
+  try {
+    w.eval(`renderAll()`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 160));
+    check('V3.14.1 header title shows English default in EN', w.eval(`document.getElementById('appTitle').textContent`) === 'Therapist Workstation');
+    check('V3.14.1 header subtitle shows English default in EN', w.eval(`document.getElementById('appSubtitle').textContent`) === 'Local counseling records & practice management');
+    w.eval(`renderAll()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.14.1 header stays English after re-render', w.eval(`document.getElementById('appTitle').textContent`) === 'Therapist Workstation');
+    check('V3.14.1 collapse label in EN', w.eval(`document.getElementById('navToggleBtn').textContent`) === '« Collapse');
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 160));
+    check('V3.14.1 header back to Chinese in ZH', w.eval(`document.getElementById('appTitle').textContent`) === '心理咨询师工作台');
+    check('V3.14.1 collapse label back to Chinese in ZH', w.eval(`document.getElementById('navToggleBtn').textContent`) === '« 收起');
+  } catch (e) { console.error('V3141 TEST ERROR', e); check('V3.14.1 block completed without exception', false); }
+  // ===== V3.14.1 language control moved to Settings =====
+  try {
+    check('V3.14.1 header language pill removed', !w.eval(`document.querySelector('header .lang-pill')`));
+    check('V3.14.1 settings language pill present', !!w.eval(`document.querySelector('#settings .lang-pill #langEn')`));
+    w.eval(`document.querySelector('#settings .lang-pill #langEn').click()`); await new Promise(r => setTimeout(r, 160));
+    check('V3.14.1 settings pill switches to EN', w.eval(`i18nState.lang`) === 'en' && w.eval(`document.getElementById('uiLangLabel').textContent`) === 'Interface Language');
+    w.eval(`document.querySelector('#settings .lang-pill #langZh').click()`); await new Promise(r => setTimeout(r, 160));
+    check('V3.14.1 settings pill switches back to ZH', w.eval(`i18nState.lang`) === 'zh' && w.eval(`document.getElementById('uiLangLabel').textContent`) === '界面语言');
+  } catch (e) { console.error('V3141B TEST ERROR', e); check('V3.14.1 settings-pill block completed without exception', false); }
+
+  // ===== V3.15.0 relabel / hex color / pointer drag / misc i18n =====
+  try {
+    // font size xlarge translated
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 200));
+    check('V3.15.0 font size 特大 translated', [...w.eval(`[...document.querySelectorAll('#fontSize option')].map(o=>o.textContent)`)].includes('Extra large'));
+    check('V3.15.0 nav search placeholder EN', w.eval(`document.getElementById('navSearch').placeholder`) === 'Search clients…');
+    // favorites relabel: force a rebuild while in EN, then switch to ZH
+    w.eval(`toggleFav('sessions', true)`); await new Promise(r => setTimeout(r, 80));
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 220));
+    check('V3.15.0 favorites relabeled to ZH after switch', (w.eval(`(document.querySelector('#favNav button[data-view="sessions"]')||{}).textContent`) || '').includes('咨询记录'));
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 220));
+    check('V3.15.0 favorites relabeled to EN after switch', (w.eval(`(document.querySelector('#favNav button[data-view="sessions"]')||{}).textContent`) || '').includes('Session notes'));
+    // custom hex color
+    w.eval(`document.getElementById('customHexV315').value='#123abc';document.getElementById('customHexBtnV315').click()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.15.0 hex custom color applies', w.eval(`document.getElementById('themeColor').value`) === '#123abc');
+    w.eval(`chooseTheme('#4a778b')`);
+    // backup health text in EN
+    w.eval(`renderBackupHealth()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.15.0 backup health text EN', (w.eval(`document.getElementById('backupHealth').textContent`) || '').includes('No backup yet') || (w.eval(`document.getElementById('backupHealth').textContent`) || '').includes('Backed up'));
+    // pointer drag reorder in .nav-children (sessions vs templates)
+    const order = () => w.eval(`[...document.querySelectorAll('.nav-children button[data-view]')].map(b=>b.dataset.view)`);
+    const before = order();
+    w.eval(`(()=>{const btns=[...document.querySelectorAll('.nav-children button[data-view]')];btns.forEach((b,i)=>{b.getBoundingClientRect=()=>({top:i*30,bottom:i*30+30,height:30,left:0,right:200,width:200})});const src=btns[0];const mk=(type,y)=>{const e=new Event(type,{bubbles:true});e.button=0;e.clientY=y;return e};src.dispatchEvent(mk('pointerdown',5));window.dispatchEvent(mk('pointermove',75));window.dispatchEvent(mk('pointerup',75))})()`);
+    await new Promise(r => setTimeout(r, 60));
+    const after = order();
+    check('V3.15.0 pointer drag reorders sidebar', JSON.stringify(before) !== JSON.stringify(after) && after[after.length - 1] === before[0] || after.indexOf(before[0]) > 0);
+    check('V3.15.0 nav order persisted', (w.eval(`desktopDB.getPref('navOrder')`) || '').includes(before[0]));
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 150));
+  } catch (e) { console.error('V315 TEST ERROR', e); check('V3.15.0 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

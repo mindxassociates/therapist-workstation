@@ -245,9 +245,46 @@ nav button.dragging{opacity:.45}
 .mod-row label{margin:0;font-weight:400}
 body.wx-off [data-wx]{display:none!important}
 </style>
+<style id="v315css">
+@media screen{
+body{line-height:1.55}
+header{padding:12px 22px}
+header h1{font-size:19px;letter-spacing:.01em}
+header:not(.hdr-light) #saveStatus{color:rgba(255,255,255,.88);font-weight:600}
+header:not(.hdr-light) .privacy-strip{color:rgba(255,255,255,.58)}
+nav{background:var(--soft);padding:14px 12px}
+nav .group{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:16px 8px 6px;font-weight:700}
+nav button{border-radius:10px;padding:8px 10px;margin:1px 0;display:flex;align-items:center;gap:9px;text-align:left}
+nav button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+nav button.active{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+nav .nav-ico{display:block;width:19px;height:19px;color:var(--muted)}
+nav .nav-ico svg{width:19px;height:19px}
+nav button.active .nav-ico{color:var(--accent)}
+nav .nav-chevron{margin-left:auto}
+body.nav-collapsed nav .nav-ico{width:22px;height:22px}
+.card{border-radius:16px;box-shadow:0 1px 2px rgba(16,42,52,.05),0 10px 26px -14px rgba(16,42,52,.14)}
+body:not(.compact) .card{padding:20px 22px}
+.card h3{font-size:15px;letter-spacing:.01em}
+button.primary{border-radius:10px;font-weight:600;box-shadow:0 4px 12px -6px var(--accent)}
+button.secondary{background:var(--card);border:1px solid var(--line);border-radius:10px}
+button.secondary:hover{border-color:var(--accent);color:var(--accent)}
+input,select,textarea{border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+dialog{border-radius:18px;box-shadow:0 24px 70px rgba(10,30,38,.35)}
+dialog::backdrop{background:rgba(13,33,40,.45)}
+table th{font-size:12.5px;letter-spacing:.04em;color:var(--muted)}
+tbody tr{transition:background .12s ease}
+.theme-swatch{width:36px;height:36px}
+.theme-swatch.selected{border-color:var(--card);box-shadow:0 0 0 2px var(--ink),0 4px 10px -4px rgba(0,0,0,.4)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+.chip,.badge{border-radius:999px}
+}
+</style>
 </head>
 <body>
-<header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div class="lang-pill no-print" role="group" aria-label="Language"><button type="button" id="langZh" onclick="setUiLang('zh')">中文</button><button type="button" id="langEn" onclick="setUiLang('en')">EN</button></div><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
+<header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
 <div class="shell">
 <nav class="no-print"><div style="padding:2px 2px 10px"><input id="navSearch" placeholder="搜索来访者…" style="border-radius:10px" onkeydown="if(event.key==='Enter')navSearchGo()"></div>
 <div id="favNav"></div>
@@ -379,7 +416,7 @@ body.wx-off [data-wx]{display:none!important}
 <div class="card"><h3>记录导出（PDF）</h3><p class="muted">把全部来访者的记录（档案、咨询记录、量表、风险评估、目标与收费）生成一份可打印文档，在打印窗口选择「另存为 PDF」即可保存。单个来访者的导出在来访者档案页的「导出记录 PDF」。</p><button class="primary" onclick="exportAllPdf()">导出全部来访者记录 PDF</button><span class="hint" data-hint="来访者较多时文档会很长，生成与打印都需要一点时间；文件包含敏感个人信息，请妥善保管。">i</span></div><p id="storageInfo" class="muted"></p><button class="danger" onclick="clearAll()">删除本机数据库中的全部工作台数据</button></div></section>
 
 <section id="settings" class="view"><h2>个性化设置</h2><div class="set-tabs no-print" id="settingsTabs"><button data-stab="general" class="active" onclick="setSettingsTab('general')">通用</button><button data-stab="notify" onclick="setSettingsTab('notify')">提醒通知</button><button data-stab="notes" onclick="setSettingsTab('notes')">记录设置</button><button data-stab="tele" onclick="setSettingsTab('tele')">远程咨询</button><button data-stab="billing" onclick="setSettingsTab('billing')">服务与产品</button><button data-stab="export" onclick="setSettingsTab('export')">数据导出</button></div><div class="two">
-<div class="card"><h3>工作台</h3><label>工具名称</label><input id="toolName"><label>副标题</label><input id="toolSubtitle"><label>主题</label><select id="theme" onchange="previewAppearance()"><option value="light">浅色</option><option value="dark">深色</option></select>
+<div class="card"><h3>工作台</h3><label>工具名称</label><input id="toolName"><label>副标题</label><input id="toolSubtitle"><label id="uiLangLabel">界面语言</label><div><span class="lang-pill" role="group" aria-label="Language"><button type="button" id="langZh" onclick="setUiLang('zh')">中文</button><button type="button" id="langEn" onclick="setUiLang('en')">EN</button></span></div><label>主题</label><select id="theme" onchange="previewAppearance()"><option value="light">浅色</option><option value="dark">深色</option></select>
 <label>主题色</label><div class="muted">选择按钮、链接、标签和当前菜单使用的主要颜色。</div>
 <div class="row" id="themeChoices" style="margin-top:8px">
 <button type="button" class="theme-swatch" data-color="#4a778b" style="background:#4a778b" title="门户蓝灰（Mind X Provider Portal）" onclick="chooseTheme('#4a778b')"></button>
@@ -2584,8 +2621,7 @@ function decorateNavIconsV314(){document.querySelectorAll('nav button[data-view]
 // --- 拖拽排序 ---
 function applyNavOrderV314(){let ord=[];try{ord=JSON.parse(desktopDB.getPref('navOrder')||'[]')}catch(e){}if(!ord.length)return;const sortKids=(host,sel)=>{if(!host)return;const btns=[...host.querySelectorAll(sel)];btns.sort((a,b)=>{const ia=ord.indexOf(a.dataset.view),ib=ord.indexOf(b.dataset.view);return(ia<0?999:ia)-(ib<0?999:ib)});btns.forEach(b=>host.appendChild(b))};sortKids(document.querySelector('nav'),':scope>button[data-view]');document.querySelectorAll('.nav-children').forEach(h=>sortKids(h,':scope>button[data-view]'))}
 function saveNavOrderV314(){const ord=[...document.querySelectorAll('nav>button[data-view], .nav-children button[data-view]')].map(b=>b.dataset.view);try{desktopDB.setPref('navOrder',JSON.stringify(ord))}catch(e){}}
-function enableNavDndV314(){document.querySelectorAll('nav>button[data-view], .nav-children button[data-view]').forEach(b=>{b.draggable=true;b.setAttribute('draggable','true');b.addEventListener('dragstart',e=>{try{e.dataTransfer.setData('text/plain',b.dataset.view)}catch(err){}b.classList.add('dragging')});b.addEventListener('dragend',()=>{b.classList.remove('dragging');document.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'));saveNavOrderV314()});b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('drag-over')});b.addEventListener('dragleave',()=>b.classList.remove('drag-over'));b.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');const src=[...b.parentNode.children].find(x=>x.dataset&&x.dataset.view===id);if(src&&src!==b)b.parentNode.insertBefore(src,b);b.classList.remove('drag-over')})})}
-// --- 模块管理卡（设置·通用） ---
+function enableNavDndV314(){document.querySelectorAll('nav>button[data-view], .nav-children button[data-view]').forEach(b=>{b.setAttribute('data-pdrag','1');b.addEventListener('pointerdown',e=>{if(e.button!==0)return;const startY=e.clientY;const parent=b.parentNode;let moved=false;const onMove=ev=>{const dy=ev.clientY-startY;if(!moved&&Math.abs(dy)>6){moved=true;b.classList.add('dragging')}if(!moved)return;const sibs=[...parent.querySelectorAll(':scope>button[data-view]')];for(const sib of sibs){if(sib===b)continue;const r=sib.getBoundingClientRect();if(ev.clientY<r.top+r.height/2){parent.insertBefore(b,sib);return}if(sib===sibs[sibs.length-1])parent.appendChild(b)}};const onUp=()=>{window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',onUp);if(moved){b.classList.remove('dragging');saveNavOrderV314();window.__suppressNavClick=Date.now()}};window.addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp)})})}
 function buildModuleMgrV314(){const anchor=document.getElementById('favChecks');if(!anchor||document.getElementById('moduleMgr'))return;const card=document.createElement('div');card.className='card';card.id='moduleMgr';card.innerHTML='<h3>模块管理</h3><p class="muted">勾选「显示」决定模块是否出现在侧边栏；「常用」会把模块放进侧边栏顶部的常用区。侧边栏里的模块还可以直接拖拽排序。</p><div id="modRows"></div><label class="checkitem" style="margin-top:14px"><input type="checkbox" id="wxToggle" style="width:auto"> 显示微信脚本入口</label><p class="muted">关闭后，日程与跟进里的微信脚本按钮会隐藏（不用微信办公时可关）。</p>';anchor.closest('.card').after(card);
  const rows=document.getElementById('modRows');const favs=favViewsGet();const hid=hiddenModsV314();
  rows.innerHTML=favAllViews().map(v=>{const locked=v.id==='settings'||v.id==='dashboard';return '<div class="mod-row"><span class="mod-name">'+esc(v.label)+'</span><label class="checkitem"><input type="checkbox" data-mod-vis="'+v.id+'" style="width:auto" '+(hid.includes(v.id)?'':'checked')+(locked?' disabled':'')+'> 显示</label><label class="checkitem"><input type="checkbox" data-mod-fav="'+v.id+'" style="width:auto" '+(favs.includes(v.id)?'checked':'')+'> 常用</label></div>'}).join('');
@@ -2595,10 +2631,46 @@ function buildModuleMgrV314(){const anchor=document.getElementById('favChecks');
 decorateNavIconsV314();
 applyNavOrderV314();
 enableNavDndV314();
+document.querySelector('nav').addEventListener('click',e=>{if(window.__suppressNavClick&&Date.now()-window.__suppressNavClick<350){e.stopPropagation();e.preventDefault();window.__suppressNavClick=0}},true);
 buildModuleMgrV314();
 applyModuleVisibilityV314();
 applyWxV314();
 Object.assign(window.__I18N_EN__,{'记录':'Notes','添加一位虚构示例来访者':'Add a sample client (fictional)','示例来访者（虚构）':'Sample client (fictional)','已添加虚构示例来访者':'Sample client added','本地优先 · 加密存储':'Local-first · Encrypted storage','心理咨询师工作台':'Therapist Workstation','模块管理':'Module Manager','勾选「显示」决定模块是否出现在侧边栏；「常用」会把模块放进侧边栏顶部的常用区。侧边栏里的模块还可以直接拖拽排序。':'"Show" decides whether a module appears in the sidebar; "Favorite" pins it to the Favorites area at the top. Sidebar modules can also be dragged to reorder.','显示微信脚本入口':'Show WeChat script entries','关闭后，日程与跟进里的微信脚本按钮会隐藏（不用微信办公时可关）。':'When off, the WeChat script buttons in appointments and follow-ups are hidden (for practices that do not use WeChat).','（支持 .ics / .ical 格式）':'(supports .ics / .ical formats)','用户登录':'User sign-in','请输入用户账户登录。':'Sign in with your user account.','工作台已锁定':'Workstation locked','为保护来访者资料，请重新登录。':'To protect client data, please sign in again.','创建本工作台的第一个用户。登录密码至少 10 位。':'Create the first user for this workstation. The login password must be at least 10 characters.'});
+</script>
+
+<script>
+// ===== V3.14.1 页眉默认名与「收起」标签的双语修复（仅默认文案，自定义名称不动） =====
+function fixHeaderV3141(){const en=tipLangV3131()==='en';const DT=['心理咨询师工作台','Therapist Workstation'];const t=document.getElementById('appTitle');if(t&&DT.includes(t.textContent.trim())){const v=en?DT[1]:DT[0];if(t.textContent!==v)t.textContent=v}
+ const DS=['本地心理咨询记录与工作管理','Local counseling records & practice management'];const st=document.getElementById('appSubtitle');if(st&&DS.includes(st.textContent.trim())){const v=en?DS[1]:DS[0];if(st.textContent!==v)st.textContent=v}
+ if(DT.includes(document.title.trim()))document.title=en?DT[1]:DT[0];const ll=document.getElementById('uiLangLabel');if(ll)ll.textContent=en?'Interface Language':'界面语言'}
+function fixNavLabelV3141(){const b=document.getElementById('navToggleBtn');if(!b)return;const eff=document.body.classList.contains('nav-collapsed');const v=eff?'»':('« '+(tipLangV3131()==='en'?'Collapse':'收起'));if(b.textContent!==v)b.textContent=v}
+const _ra3141=renderAll;
+renderAll=function(){_ra3141();try{fixHeaderV3141()}catch(e){}};
+const _raf3141=renderAllFull;
+renderAllFull=function(){_raf3141();try{fixHeaderV3141()}catch(e){}};
+if(typeof applyNavCollapsedV312==='function'){const _anc3141=applyNavCollapsedV312;applyNavCollapsedV312=function(){_anc3141();try{fixNavLabelV3141()}catch(e){}}}
+const _sl3141=setUiLang;
+setUiLang=function(l,s){_sl3141(l,s);setTimeout(()=>{try{fixHeaderV3141();fixNavLabelV3141()}catch(e){}},80)};
+fixHeaderV3141();
+fixNavLabelV3141();
+</script>
+
+<script>
+// ===== V3.15.0 标签随语言重刷 / 备份卡译文 / 自定义主题色十六进制 / 搜索框占位译文 =====
+function relabelModRowsV315(){try{const map={};favAllViews().forEach(v=>map[v.id]=v.label);document.querySelectorAll('#modRows .mod-row').forEach(r=>{const c=r.querySelector('[data-mod-vis]');const nm=r.querySelector('.mod-name');if(c&&nm&&map[c.dataset.modVis])nm.textContent=map[c.dataset.modVis]})}catch(e){}}
+function fixNavSearchPhV315(){const ns=document.getElementById('navSearch');if(ns)ns.placeholder=tipLangV3131()==='en'?'Search clients…':'搜索来访者…'}
+const _sl315=setUiLang;
+setUiLang=function(l,s){_sl315(l,s);setTimeout(()=>{try{renderFavNav()}catch(e){}try{renderFavChecks()}catch(e){}relabelModRowsV315();fixNavSearchPhV315()},130)};
+function fixBackupHealthV315(){if(tipLangV3131()!=='en')return;const host=document.getElementById('backupHealth');if(!host)return;const map={'尚未备份，建议立即导出一份完整备份':'No backup yet — export a full backup now','今天已备份，数据状态良好':'Backed up today — data looks good','上次备份在 ':'Last backup: '};const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(n=>{let t=n.nodeValue;for(const k in map)if(t.includes(k))t=t.split(k).join(map[k]);if(t!==n.nodeValue)n.nodeValue=t})}
+if(typeof renderBackupHealth==='function'){const _rbh315=renderBackupHealth;renderBackupHealth=function(){_rbh315();try{fixBackupHealthV315()}catch(e){}}}
+(function(){const row=document.getElementById('themeChoices');if(row&&!document.getElementById('customHexV315')){const sp=document.createElement('span');sp.style.cssText='display:inline-flex;gap:6px;align-items:center;margin-left:10px';sp.innerHTML='<input id="customHexV315" placeholder="#4a778b" style="width:94px;padding:7px 9px"><button type="button" class="secondary" id="customHexBtnV315" style="padding:7px 12px">应用</button>';row.appendChild(sp);
+ const inp=document.getElementById('customHexV315');
+ const apply=()=>{const v=inp.value.trim();if(!/^#?[0-9a-fA-F]{6}$/.test(v)){inp.style.borderColor='#c0392b';inp.focus();return}inp.style.borderColor='';chooseTheme(v.startsWith('#')?v.toLowerCase():'#'+v.toLowerCase())};
+ document.getElementById('customHexBtnV315').onclick=apply;
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')apply()})}})();
+if(typeof chooseTheme==='function'){const _ct315=chooseTheme;chooseTheme=function(c){_ct315(c);const h=document.getElementById('customHexV315');if(h)h.value=c}}
+fixNavSearchPhV315();
+Object.assign(window.__I18N_EN__,{'特大':'Extra large','应用':'Apply','咨询记录':'Session notes','量表评估':'Scale assessments','收费记录':'Fee records','来访者':'Client','新建日程':'New event','未结费用':'Outstanding fees','全部来访者':'All clients','已签名锁定':'Signed & locked','未签名记录':'Unsigned note','下次关注':'Focus next time','最近量表':'Latest scale','写记录':'Write note','记录模板':'Note template','心理咨询':'Counseling','建立第一位来访者档案后，就可以在这里管理咨询记录、日程、收费与量表。':'Once you create your first client file, you can manage session notes, schedule, fees, and scale results here.'});
 </script>
 
 </body>
