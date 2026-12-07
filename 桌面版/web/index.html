@@ -2673,5 +2673,44 @@ fixNavSearchPhV315();
 Object.assign(window.__I18N_EN__,{'特大':'Extra large','应用':'Apply','咨询记录':'Session notes','量表评估':'Scale assessments','收费记录':'Fee records','来访者':'Client','新建日程':'New event','未结费用':'Outstanding fees','全部来访者':'All clients','已签名锁定':'Signed & locked','未签名记录':'Unsigned note','下次关注':'Focus next time','最近量表':'Latest scale','写记录':'Write note','记录模板':'Note template','心理咨询':'Counseling','建立第一位来访者档案后，就可以在这里管理咨询记录、日程、收费与量表。':'Once you create your first client file, you can manage session notes, schedule, fees, and scale results here.'});
 </script>
 
+<script>
+// ===== V3.15.1 全界面双语审计补译（146 条）+ 组合句式规则 =====
+Object.assign(window.__I18N_EN__,{
+'女':'Female','男':'Male','示例':'Sample','服务':'Service','编号':'Code','显示':'Show','导入':'Import',
+'暂无用户':'No users yet','暂无记录。':'No notes yet.','暂无咨询记录':'No session notes yet','暂无量表评估记录':'No scale assessments yet','暂无风险评估记录':'No risk assessments yet','暂无风险评估记录。':'No risk assessments yet.','暂无关联任务':'No linked tasks','暂无待复核的风险标记。':'No risk flags awaiting review.',
+'暂无团体。点击右上角「+ 新建团体」。':'No groups yet. Click "+ New group" in the top right.','暂无评估记录。点击右上角「+ 新增评估」记录量表评估。':'No assessments yet. Click "+ New assessment" in the top right to record a scale assessment.','暂无可绘制的趋势：同一位来访者的同一种量表至少需要 2 次评估（分数由答题自动计分）。':'No trend to chart yet: the same scale needs at least 2 assessments for the same client (scores are calculated automatically from the answers).',
+'删除的条目会在这里保留 30 天，期间可以恢复。':'Deleted items are kept here for 30 days and can be restored during that time.','咨询结束后在这里记一笔收费，应收、实收与未结清金额会自动汇总。':'Record a fee here after each session — amounts due, received, and outstanding are totaled automatically.','本期暂无收入记录。':'No income recorded in this period.','暂无文档记录（如知情同意书、个人信息处理告知、评估量表等文件的发送与签署情况）':'No document records yet (sending and signing status of informed consent forms, personal information notices, scales, and similar files)',
+'+ 记一笔收费':'+ Record a fee','+ 分发表单':'+ Assign a form','+ 上传文件':'+ Upload file','+ 添加风险标记':'+ Add risk flag','打印准备单':'Print prep sheet','打印回顾':'Print review','待填写表单':'Forms to complete','未填写联系方式':'No contact info on file','未安排':'Not scheduled',
+'配置今日页「咨询提醒」使用的消息模板。可用变量：{name} 来访者姓名、{date} 日期、{time} 时间、{title} 日程标题。未设置模板时，继续使用微信脚本中标题含「提醒」的脚本。':'Configure the message template used by the Today page session reminders. Variables: {name} client name, {date} date, {time} time, {title} event title. If no template is set, the WeChat script whose title contains 「提醒」 continues to be used.','启用自定义提醒模板':'Enable custom reminder template','提醒消息模板':'Reminder message template','预览模板':'Preview template','保存本页设置':'Save page settings',
+'可解锁时限（小时，0 = 随时可解锁）':'Unlock window (hours; 0 = can unlock any time)','解锁会写入审计日志，解锁后记录恢复可编辑，需要再次签名锁定。无论是否允许解锁，已签名记录都可以随时追加附注。':'Unlocking is written to the audit log. An unlocked note becomes editable again and must be signed and locked again. Whether or not unlocking is allowed, a signed note can always receive an addendum.',
+'设置默认的远程咨询链接与补充说明；新建「视频」形式的日程时会自动带入，可在日程里再修改。':'Set the default telehealth link and notes. They are filled in automatically when you create a "Video" event, and can be changed on the event.','默认视频会议链接':'Default video meeting link','补充说明（随日程备注带入）':'Additional notes (carried into the event notes)',
+'按来访者范围与内容生成导出：全部数据（记录文档 / 完整档案）、仅基本信息（人口学字段）。导出的文件包含敏感个人信息，请妥善保管。':'Generate an export by client scope and content: All data (note documents / full file) or Basic info only (demographic fields). Exported files contain sensitive personal information — store them safely.','仅基本信息（姓名、性别、出生日期、联系方式、状态、首次咨询、议题）':'Basic info only (name, gender, date of birth, contact, status, first session, issues)',
+'让来访者了解咨询的类型与方式，并留存其知情同意的记录。':'Helps the client understand the type and format of counseling, and keeps a record of their informed consent.','在建档与接待阶段收集来访者的基本信息。':'Collects the client\'s basic information during intake.','把登记表、知情同意等表单分发给来访者后，在这里跟踪填写与签署状态。':'After you assign intake forms, consent forms, and similar forms to a client, track their completion and signing status here.',
+'按月汇总咨询量、新建档、收款与量表改善，可打印。':'Monthly summary of sessions, new client files, receipts, and scale improvement — printable.','执业运营概览：收入、来访者与咨询量，全部由本机数据即时计算。':'Practice operations overview: income, clients, and session volume, calculated instantly from data on this computer.','本季度':'This quarter','今年以来':'Year to date','近 12 周':'Last 12 weeks','近 30 天':'Last 30 days','预计收入（本期未完成咨询）':'Expected income (sessions not yet held this period)','在档来访者':'Active clients','按来访者默认收费估算':'Estimated from each client\'s default fee','总收入':'Total income','咨询次数':'Session count','收入趋势':'Income trend','建档清单':'Intake checklist','文档':'Documents',
+'方案尚未发布正式版本（在方案对话框点「发布方案」）':'No official version of the plan has been published yet (use "Publish Plan" in the plan dialog)','自定义提醒模板（变量 {name} {date} {time} {title}）':'Custom reminder template (variables {name} {date} {time} {title})','尚未备份，建议立即导出一份完整备份':'No backup yet — export a full backup now','今天已备份，数据状态良好':'Backed up today — data looks good',
+'社会功能':'Social functioning','工作 / 学习':'Work / study','家庭关系':'Family relationships','自我照顾':'Self-care','身体健康':'Physical health','压力与应对':'Stress & coping','边界设定':'Boundary setting','哀伤与丧失':'Grief & loss','工作学习议题':'Work & study issues','情绪调节':'Emotion regulation','人际关系':'Interpersonal relationships','自我探索与成长':'Self-exploration & growth',
+'外观仪表':'Appearance','未评估':'Not assessed','整洁得体':'Neat and appropriate','略显凌乱':'Slightly untidy','明显不修边幅':'Noticeably unkempt','定向力':'Orientation','完整（时间、地点、人物）':'Intact (time, place, person)','部分受损':'Partially impaired','明显受损':'Markedly impaired','情绪':'Mood','平稳':'Calm','低落':'Low','焦虑':'Anxious','易激惹':'Irritable','欣快':'Euphoric','情感':'Affect','适切':'Appropriate','平淡':'Flat','不稳定':'Labile','与情绪不一致':'Incongruent with mood','言语':'Speech','语速快':'Rapid rate','语速慢':'Slow rate','言语过多':'Excessive amount','言语贫乏':'Poverty of speech','思维过程':'Thought process','连贯':'Coherent','松散':'Loose','阻滞':'Blocking','奔逸':'Flight of ideas','思维内容':'Thought content','无异常':'No abnormality','过度担忧':'Excessive worry','强迫思维':'Obsessive thoughts','被害观念':'Persecutory ideas','认知功能':'Cognition','完整':'Intact','注意力欠佳':'Poor attention','记忆力欠佳':'Poor memory','自知力':'Insight','部分':'Partial','缺乏':'Absent',
+'蓝灰':'Blue-gray','紫':'Purple','橙':'Orange','红':'Red','鼠尾草':'Sage','蓝':'Blue','棕':'Brown','默认（新建接待时预选）':'Default (pre-selected for new intakes)',
+'例如：{name}您好，提醒您：我们约了{date} {time} 的{title}，请提前几分钟做好准备。如需调整时间，请随时与我联系。':'e.g. Hi {name}, a reminder: we have {title} scheduled on {date} at {time}. Please get ready a few minutes early. If you need to reschedule, just let me know.','例如：如需取消或改期，请至少提前 24 小时告知。':'e.g. Please give at least 24 hours\' notice to cancel or reschedule.','来访者本次提出的主要问题':'The main issue the client raised this session','未讨论 / 未用药 / 具体用药情况':'Not discussed / not on medication / medication details','例如：本次咨询中提到自伤想法，需下次复核':'e.g. Mentioned self-harm thoughts this session — review next time','例如：个体咨询':'e.g. Individual counseling','例如：S01':'e.g. S01'
+});
+I18N_PATTERNS.push(
+ [/^下次咨询：(.+)$/, (m, p1) => 'Next session: ' + (p1 === '未安排' ? 'Not scheduled' : p1)],
+ [/^未结费用：(.+)$/, (m, p1) => 'Outstanding fees: ' + p1],
+ [/^最近量表：(.+)$/, (m, p1) => 'Latest scale: ' + (p1 === '暂无' ? 'None yet' : p1)],
+ [/^待填写表单：(\d+) 份$/, (m, p1) => 'Forms to complete: ' + p1],
+ [/^(\d+) 个字段$/, (m, p1) => p1 + ' fields'],
+ [/^服务类型：(.+)$/, (m, p1) => 'Service type: ' + ((window.__I18N_EN__ || {})[p1] || p1)],
+ [/^(\d{4}-\d{2}-\d{2}) （(\d+) 岁）$/, (m, p1, p2) => p1 + ' (age ' + p2 + ')'],
+ [/^上期 (.+)$/, (m, p1) => 'Last period ' + p1],
+ [/^(\d+) 场待进行$/, (m, p1) => p1 + ' upcoming'],
+ [/^近 (\d+) 天新建档 (\d+) 位$/, (m, p1, p2) => p2 + ' new in the last ' + p1 + ' days'],
+ [/^(.+?) \((Received|Notes|Counseling|Assignments)\)$/, (m, p1, p2) => ((window.__I18N_EN__ || {})[p1] || p1) + ' (' + p2 + ')'],
+ [/^Gender: (.+)$/, (m, p1) => 'Gender: ' + (p1 === '女' ? 'Female' : p1 === '男' ? 'Male' : p1)],
+ [/^来访者 › (.+)$/, (m, p1) => 'Client › ' + ((window.__I18N_EN__ || {})[p1] || p1)],
+ [/^上次备份在 (.+)$/, (m, p1) => 'Last backup: ' + p1],
+ [/^— (\d+) 次$/, (m, p1) => '— ' + p1 + ' sessions']
+);
+</script>
+
 </body>
 </html>

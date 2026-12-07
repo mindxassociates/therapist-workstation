@@ -1269,6 +1269,18 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.15.0 nav order persisted', (w.eval(`desktopDB.getPref('navOrder')`) || '').includes(before[0]));
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 150));
   } catch (e) { console.error('V315 TEST ERROR', e); check('V3.15.0 block completed without exception', false); }
+
+  // ===== V3.15.1 bilingual audit spot checks =====
+  try {
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 250));
+    check('V3.15.1 MSE option labels translated', (w.eval(`document.getElementById('sessionDialog').textContent`) || '').includes('Calm') && !(w.eval(`document.getElementById('sessionDialog').textContent`) || '').includes('平稳'));
+    check('V3.15.1 insights period labels translated', (w.eval(`document.getElementById('insights').textContent`) || '').includes('This quarter'));
+    check('V3.15.1 finance empty-state strings translated', w.eval(`trStr('+ 记一笔收费')`) === '+ Record a fee' && w.eval(`trStr('下次咨询：未安排')`) === 'Next session: Not scheduled');
+    w.eval(`(()=>{const c=db.clients[0]; if(c) viewClient(c.id)})()`); await new Promise(r => setTimeout(r, 150));
+    check('V3.15.1 client detail composed labels translated', (w.eval(`document.getElementById('clientDetail').textContent`) || '').includes('Next session:'));
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 200));
+    check('V3.15.1 labels restore to Chinese', (w.eval(`document.getElementById('insights').textContent`) || '').includes('本季度'));
+  } catch (e) { console.error('V3151 TEST ERROR', e); check('V3.15.1 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
