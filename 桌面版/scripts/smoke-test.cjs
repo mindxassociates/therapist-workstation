@@ -1281,6 +1281,17 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 200));
     check('V3.15.1 labels restore to Chinese', (w.eval(`document.getElementById('insights').textContent`) || '').includes('本季度'));
   } catch (e) { console.error('V3151 TEST ERROR', e); check('V3.15.1 block completed without exception', false); }
+
+  // ===== V3.15.2 swatch dots / no auto-collapse / personalization auto-save =====
+  try {
+    check('V3.15.2 swatch has inner color dot', !!w.eval(`document.querySelector('.theme-swatch[data-color="#28736a"] .sw-dot')`) && /28736a|rgb\(40, 115, 106\)/.test(w.eval(`document.querySelector('.theme-swatch[data-color="#28736a"] .sw-dot').style.background`) || ''));
+    check('V3.15.2 auto-collapse by window width removed', !w.eval(`applyNavCollapsedV312.toString()`).includes('innerWidth'));
+    w.eval(`(()=>{const fs=document.getElementById('fontSize');fs.value='large';fs.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await new Promise(r => setTimeout(r, 950));
+    check('V3.15.2 personalization auto-saves on change', w.eval(`db.settings.fontSize`) === 'large');
+    w.eval(`(()=>{const fs=document.getElementById('fontSize');fs.value='normal';fs.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await new Promise(r => setTimeout(r, 950));
+  } catch (e) { console.error('V3152 TEST ERROR', e); check('V3.15.2 block completed without exception', false); }
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

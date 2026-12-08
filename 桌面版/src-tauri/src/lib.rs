@@ -126,14 +126,16 @@ CREATE TABLE IF NOT EXISTS form_templates(id TEXT PRIMARY KEY,name TEXT,updated_
 CREATE TABLE IF NOT EXISTS form_records(id TEXT PRIMARY KEY,client_id TEXT,status TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS services(id TEXT PRIMARY KEY,name TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS supervisions(id TEXT PRIMARY KEY,date TEXT,updated_at TEXT,json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS trash_items(id TEXT PRIMARY KEY,deleted_at TEXT,updated_at TEXT,json TEXT NOT NULL);CREATE TABLE IF NOT EXISTS client_files(id TEXT PRIMARY KEY,client_id TEXT,updated_at TEXT,json TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS recent_views(id TEXT PRIMARY KEY,client_id TEXT,viewed_at TEXT,json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recent_views(id TEXT PRIMARY KEY,client_id TEXT,viewed_at TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS treatment_plans(client_id TEXT PRIMARY KEY,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),json TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,username TEXT UNIQUE NOT NULL,display_name TEXT NOT NULL,password_hash TEXT NOT NULL,salt TEXT NOT NULL,role TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,ts TEXT NOT NULL,user_id TEXT,username TEXT,action TEXT NOT NULL,object_type TEXT,object_id TEXT,result TEXT NOT NULL,detail TEXT,prev_hash TEXT NOT NULL,entry_hash TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts DESC);
-"#).map_err(|e|e.to_string())?;Ok(())}
+"#).map_err(|e|e.to_string())?;
+for t in ["clients","sessions","appointments","tasks","payments","goals","quick_notes","session_templates","referrals","assessments","waitlist","risk_assessments","therapy_groups","form_templates","form_records","services","supervisions","trash_items","client_files","recent_views"]{let cols:Vec<String>={let mut stmt=c.prepare(&format!("PRAGMA table_info({t})")).map_err(|e|e.to_string())?;stmt.query_map([],|r|r.get::<_,String>(1)).map_err(|e|e.to_string())?.collect::<Result<Vec<String>,_>>().map_err(|e|e.to_string())?};if !cols.iter().any(|x|x=="updated_at"){c.execute(&format!("ALTER TABLE {t} ADD COLUMN updated_at TEXT"),[]).map_err(|e|e.to_string())?;}}
+Ok(())}
 fn require_user(rt:&Runtime)->Result<&UserSession,String>{rt.user.as_ref().ok_or_else(||"工作台已锁定，请重新登录。".to_string())}
 fn require_admin(rt:&Runtime)->Result<&UserSession,String>{let u=require_user(rt)?;if u.role!="管理员"{return Err("仅管理员可以执行此操作。".into())}Ok(u)}
 fn audit_key(rt:&Runtime)->Result<[u8;32],String>{let k=rt.db_key.ok_or("数据库未解锁")?;let mut h=Sha256::new();h.update(b"audit-v2|");h.update(k);Ok(h.finalize().into())}

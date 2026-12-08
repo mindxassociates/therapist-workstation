@@ -58,7 +58,7 @@ dialog{border:0;border-radius:18px;max-width:800px;width:calc(100% - 32px);paddi
 .view-toggle{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}.view-toggle button{border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:7px;cursor:pointer;font-weight:700}.view-toggle button.active{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .week-grid{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:8px;overflow-x:auto;padding-top:14px}.week-day{min-height:360px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px}.week-day.today{outline:2px solid var(--accent);outline-offset:-2px}.week-date{font-size:12px;font-weight:800;margin-bottom:9px}.week-event{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:9px;margin:7px 0;cursor:pointer}.week-event:hover{box-shadow:var(--shadow)}.list-date{font-size:12px;font-weight:800;color:var(--muted);padding:18px 2px 7px}.list-event{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}.list-event:hover{background:var(--soft)}.list-time{font-weight:800;color:var(--accent)}
 #toastBox{position:fixed;right:22px;bottom:22px;background:#24414e;color:#fff;padding:11px 15px;border-radius:10px;display:none;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:12px}
-@media(max-width:720px){
+@media(max-width:560px){
  .plan-grid{grid-template-columns:1fr}
  .shell{display:block;min-height:0}
  nav{display:block;position:relative;top:auto;left:auto;bottom:auto;height:auto;max-height:none;width:100%;overflow:visible;border-right:0;border-bottom:1px solid var(--line);padding:8px;background:var(--card);white-space:normal;z-index:1}
@@ -280,6 +280,18 @@ tbody tr{transition:background .12s ease}
 ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-track{background:transparent}
 .chip,.badge{border-radius:999px}
+}
+</style>
+<style id="v3152css">
+@media screen{
+.theme-swatch{-webkit-appearance:none;appearance:none;background:transparent!important;overflow:hidden}
+.theme-swatch .sw-dot{display:block;width:100%;height:100%;border-radius:50%;pointer-events:none}
+.client-sticky{padding:13px 18px;gap:24px;row-gap:8px}
+.client-sticky b{font-size:15px}
+.chart-head{padding:22px 24px}
+.chart-crumb{margin-bottom:9px}
+.chart-head h2{margin:0 0 8px}
+.chart-head .muted{line-height:1.75}
 }
 </style>
 </head>
@@ -2340,7 +2352,7 @@ Object.assign(window.__I18N_EN__,{'概要':'Summary','详情':'Details','记录�
 function el312(id){return document.getElementById(id)}
 // ---- ④ 可折叠图标导航栏 ----
 let navCollapsed=false;try{navCollapsed=window.desktopDB&&window.desktopDB.getPref('navCollapsed')==='1'}catch(e){}
-function applyNavCollapsedV312(){const eff=navCollapsed||window.innerWidth<900;document.body.classList.toggle('nav-collapsed',eff);const b=el312('navToggleBtn');if(b)b.textContent=eff?'»':'« 收起'}
+function applyNavCollapsedV312(){const eff=navCollapsed;document.body.classList.toggle('nav-collapsed',eff);const b=el312('navToggleBtn');if(b)b.textContent=eff?'»':'« 收起'}
 function toggleNavV312(){navCollapsed=!navCollapsed;try{window.desktopDB.setPref('navCollapsed',navCollapsed?'1':'0')}catch(e){}applyNavCollapsedV312()}
 (function(){const nav=document.querySelector('nav');if(nav&&!el312('navToggleBtn')){const btn=document.createElement('button');btn.id='navToggleBtn';btn.className='secondary';btn.style.cssText='width:100%;margin-bottom:10px';btn.title='折叠 / 展开导航';btn.onclick=toggleNavV312;nav.prepend(btn);applyNavCollapsedV312()}})();
 window.addEventListener('resize',()=>applyNavCollapsedV312());
@@ -2710,6 +2722,16 @@ I18N_PATTERNS.push(
  [/^上次备份在 (.+)$/, (m, p1) => 'Last backup: ' + p1],
  [/^— (\d+) 次$/, (m, p1) => '— ' + p1 + ' sessions']
 );
+</script>
+
+<script>
+// ===== V3.15.2 色板色点 / 个性化自动保存 =====
+document.querySelectorAll('.theme-swatch').forEach(b=>{if(!b.querySelector('.sw-dot')){const d=document.createElement('span');d.className='sw-dot';d.style.background=b.dataset.color||'#4a778b';b.appendChild(d)}});
+let __asT3152=null;
+function autoSaveSettingsV3152(){clearTimeout(__asT3152);__asT3152=setTimeout(()=>{try{saveSettings()}catch(e){}},600)}
+['theme','fontSize','density','headerStyle','homePage','docHeaderStyle','toolName','toolSubtitle','practiceName','counselorName','pdfFooter','docContact','docShowContact'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',autoSaveSettingsV3152)});
+document.querySelectorAll('#homeModuleChoices input').forEach(x=>x.addEventListener('change',autoSaveSettingsV3152));
+if(typeof chooseTheme==='function'){const _ct3152=chooseTheme;chooseTheme=function(c){_ct3152(c);autoSaveSettingsV3152()}}
 </script>
 
 </body>
