@@ -1,17 +1,23 @@
-// Version consistency check for the build scripts: package.json,
-// src-tauri/tauri.conf.json and src-tauri/Cargo.toml must agree.
-// Kept as a standalone file on purpose - batch inline `node -e` code gets
-// mangled by cmd.exe parsing (delayed expansion eats ! and ^ characters).
+/* Version consistency guard: wails.json productVersion, the AppVersion
+ * constant in main.go and the README title must all agree.
+ * Run: node scripts/check-version.cjs  (exit 1 on mismatch) */
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const a = require(path.join(root, 'package.json')).version;
-const b = require(path.join(root, 'src-tauri', 'tauri.conf.json')).version;
-const cargo = fs.readFileSync(path.join(root, 'src-tauri', 'Cargo.toml'), 'utf8');
-const m = cargo.match(/^version\s*=\s*"([^"]+)"/m);
-const c = m && m[1];
-if (a !== b || a !== c) {
-  console.error('[FAIL] Version mismatch: package.json=' + a + ' tauri.conf.json=' + b + ' Cargo.toml=' + c);
+
+const wails = JSON.parse(fs.readFileSync(path.join(root, 'wails.json'), 'utf8'));
+const fromWails = wails.info && wails.info.productVersion;
+
+const main = fs.readFileSync(path.join(root, 'main.go'), 'utf8');
+const mMain = main.match(/const AppVersion = "([0-9]+\.[0-9]+\.[0-9]+)"/);
+const fromMain = mMain && mMain[1];
+
+const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+const mReadme = readme.match(/Desktop V([0-9]+\.[0-9]+\.[0-9]+)/);
+const fromReadme = mReadme && mReadme[1];
+
+if (!fromWails || fromWails !== fromMain || fromWails !== fromReadme) {
+  console.error(`VERSION MISMATCH: wails.json=${fromWails} main.go=${fromMain} README=${fromReadme}`);
   process.exit(1);
 }
-console.log('[OK] Version ' + a);
+console.log(`[OK] Version ${fromWails}`);

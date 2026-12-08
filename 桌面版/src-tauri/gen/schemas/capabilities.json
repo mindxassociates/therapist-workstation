@@ -1,1 +1,0 @@
-{"main-capability":{"identifier":"main-capability","description":"Main workstation capability","local":true,"windows":["main"],"permissions":["core:default","dialog:default","opener:default"]}}

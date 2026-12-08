@@ -1,5 +1,12 @@
 # 变更日志
 
+## V3.16.0 - 2026-12-08
+
+- 桌面端以 Go + Wails 重写后端（界面与功能不变）：构建只需 Go 工具链，产物为单个 exe；移除 Rust / VS Build Tools / Perl / SQLCipher 依赖。
+- 存储改为 SQLite + 记录级 AES-256-GCM 加密（正文、索引列、偏好值全加密）；账户/scrypt 校验/密钥包裹与 access.json 格式与旧版完全兼容，老账户直接登录。
+- 旧版数据库在首次登录时自动改名保留（workspace-legacy-sqlcipher-*.db），业务数据经 JSON 备份导入恢复；审计链在新库重新开始。
+- 新增 Go 单元测试套件（internal/core、internal/bridge），含独立实现生成的加密兼容性向量与旧库迁移端到端测试。
+
 ## V3.15.2 - 2026-12-08
 
 - 修复保存失败：recent_views 表缺 updated_at 列（查看过来访者后所有保存都会失败）；建表补列 + 每次解锁时自动迁移全部表（缺列自动 ALTER），老库首次打开即修复。新增 scripts/check-schema.cjs 静态守卫。

@@ -1,8 +1,8 @@
-# 心理咨询师工作台 Desktop V3.8.0
+# 心理咨询师工作台 Desktop V3.16.0
 
 面向在中国大陆执业的心理咨询师：中英双语、本地优先、单机多账户。品牌色为 Mind X Provider Portal 的 `#4a778b / #355564`。
 
-Tauri 2 + Web UI + 本地加密数据库的单机桌面版框架。
+Wails（Go）+ Web UI + 本地加密存储的单机桌面版。界面与全部功能与上一版一致，构建只需 Go 工具链。
 
 ## V3.1 架构基线
 
@@ -17,48 +17,34 @@ Tauri 2 + Web UI + 本地加密数据库的单机桌面版框架。
 
 ## Windows 首次构建
 
-### 已有环境
-Node.js 22 和 Visual Studio 2022 Build Tools 可以继续使用。
-
-### 还需要 Rust
-在 PowerShell 中运行：
+### 只需要 Go
+在 https://go.dev/dl/ 下载安装 Go（或在 PowerShell 运行 `winget install --id GoLang.Go`），安装后重新打开终端确认：
 
 ```powershell
-winget install --id Rustlang.Rustup
+go version
 ```
 
-安装后关闭 PowerShell，重新打开，再检查：
-
-```powershell
-rustc --version
-cargo --version
-node -v
-npm -v
-```
+不再需要 Rust、Visual Studio Build Tools、Node.js 与 Perl。
 
 ### 构建
-解压项目，在项目目录打开 PowerShell：
-
-```powershell
-.\build-windows.bat
-```
-
-第一次 Rust/Tauri/SQLCipher 编译可能较慢。成功后安装程序位于：
+解压项目，双击 **`build-windows.bat`**（或在项目目录的 PowerShell 里运行 `.\build-windows.bat`）。首次运行会自动安装 Wails 构建工具并下载依赖（需联网），之后每次构建约一分钟。成功后产物位于：
 
 ```text
-src-tauri\target\release\bundle\nsis\
+release\therapist-workstation.exe
 ```
+
+产物是单个 exe 文件，双击即可运行（免安装）；如需便携模式，在 exe 同目录放一个空的 `portable.mode` 文件即可。
 
 ## macOS 构建
 
-在 Mac 上安装 Xcode Command Line Tools、Node.js 22 与 Rust（rustup）后，在项目目录运行：
+在 Mac 上安装 Go（https://go.dev/dl/ 或 `brew install go`）后，在项目目录运行：
 
 ```bash
-chmod +x build-macos.command
-./build-macos.command
+chmod +x build-macos.sh
+./build-macos.sh
 ```
 
-产物位于 `src-tauri/target/release/bundle/`（`.app` 与 `.dmg`）。本项目产物**未签名**：在本机自用可直接打开（首次需在「系统设置 → 隐私与安全性」中放行）；如需分发给其他咨询师，须用 Apple Developer ID 签名并公证（notarization），否则对方 Mac 会拦截。
+产物位于 `release/`（`.app`）。本项目产物**未签名**：在本机自用可直接打开（首次需在「系统设置 → 隐私与安全性」中放行）；如需分发给其他咨询师，须用 Apple Developer ID 签名并公证（notarization），否则对方 Mac 会拦截。
 
 数据位置（标准模式）：`~/Library/Application Support/us.mindx.therapistworkstation/` 下的 Data / Backups 文件夹；在 `.app` 同目录放置 `portable.mode` 文件则为便携模式。Windows 标准模式位于 `%LOCALAPPDATA%\us.mindx.therapistworkstation\`。
 
@@ -77,7 +63,7 @@ chmod +x build-macos.command
 
 ## 部署（一键构建）
 
-构建与分发步骤见 **`部署指南.md`**：Windows 双击 `build-windows.bat`、macOS 运行 `build-macos.command`，脚本会自动安装缺失工具、构建，并把安装包与校验和收集到 `release/` 文件夹。
+Windows 双击 `build-windows.bat`、macOS 运行 `build-macos.sh`，产物收集在 `release/` 文件夹。从旧版（Tauri）升级的数据迁移步骤见 **`MIGRATION.md`**。
 
 ## 隐私合规（中国大陆）
 
@@ -91,6 +77,7 @@ chmod +x build-macos.command
 
 结合本地单机使用场景，本版加入：
 
+* **V3.16.0（2026-12-08）**：桌面端改用 Go + Wails 重新实现，界面与全部功能保持不变。① 构建大幅简化：只需安装 Go，双击 build-windows.bat 即可（首次自动安装 Wails 构建工具并下载依赖）；不再需要 Rust、Visual Studio Build Tools 与 Perl，构建从十几分钟降到约一分钟，产物为单个 exe（约 13 MB）。② 数据与账户无缝衔接：数据目录与 access.json 账户文件格式完全不变，老账户密码照常登录；首次登录时旧版数据库自动改名保留（Data 里的 workspace-legacy-sqlcipher-日期.db，不删除），业务数据用旧版导出的 JSON 备份在「设置 → 导入备份」一键恢复（步骤见 MIGRATION.md）。③ 存储加密调整：全部记录正文、索引列与偏好值在写入前以 AES-256-GCM 加密（数据库主密钥仍由各账户密码分别包裹，scrypt 校验与密钥包裹格式与旧版完全兼容），数据库文件里没有可读的来访者内容；审计日志的 HMAC 哈希链与篡改校验、登录失败节流、每日自动备份与手动备份完整性校验全部保留。④ 附 Go 单元测试：加密与旧版兼容性、表结构守卫、工作区往返与落盘加密、审计链篡改检测、完整会话流程与旧库迁移，发布前可随时复跑（go test ./...）。
 * **V3.15.2（2026-12-08）**：四项实机问题修复。① 保存失败根治：数据库 recent_views 表缺少 updated_at 列，导致只要看过一位来访者（产生「最近查看」记录），之后所有保存都会失败——新版建表补列，且程序每次解锁数据库时自动检查全部 20 张表、缺列自动补齐，老数据库首次打开即修复，不丢数据；另附 scripts/check-schema.cjs 静态检查防同类问题。② 个性化设置改自动保存：主题、字号、密度、标题栏、默认打开页、首页模块、机构与文档信息等改动后约 0.6 秒自动保存（仍有「设置已保存」提示），不必再点保存按钮。③ 主题色色板改用内嵌色点渲染，不再依赖按钮自身的背景色，在 Windows 应用内也能正常显示 8 个颜色；选中圈保留。④ 侧边栏取消「窗口窄于 900px 自动折叠」——Windows 显示缩放会让窗口的实际布局宽度远小于设定值，自动折叠正是侧边栏错乱（分组标题被挤成竖排、子模块变成一排小方块）的元凶；现在折叠只由左上角的折叠按钮控制。小屏布局切换断点同时收紧到 560px。⑤ 来访者档案顶部吸顶条与档案头间距加大：内边距与条目间隔加大、换行行距加大，姓名与「下次咨询 / 未结费用 / 最近量表」不再挤在一起。
 * **V3.15.1（2026-12-07）**：全界面双语审计修复。用审计脚本（scripts/audit-i18n.cjs）带着示例来访者逐页扫描全部 24 个页面与全部对话框：英文界面下共发现 146 条中文漏译，全部补齐——记录结构化段落（MSE）的 50 余个选项（外观仪表、定向力、情绪、情感、言语、思维过程、思维内容、认知功能、自知力等）、日程颜色名、设置里的提醒模板 / 记录解锁 / 远程咨询 / 数据导出整卡、数据洞察的周期与统计文案、来访者档案页的组合文案（下次咨询、未结费用、最近量表、待填写表单、年龄行等，含带数值的句式规则）、各处空状态与「+ 记一笔收费」等按钮。审计同时验证中→英→中、英→中→英来回切换后每个标签都能精确还原（0 差异），中文界面无英文残留。此审计脚本随包附带，后续版本发布前可随时复跑。
 * **V3.15.0（2026-12-07）**：界面视觉刷新 + 双语与个性化修复。① 整体视觉刷新：侧边栏在展开状态下也显示模块图标，当前模块用主题色浅底 + 左侧色条标示；卡片圆角加大并加柔和阴影；按钮、输入框、下拉框统一圆角与主题色聚焦光圈；对话框圆角加大；页眉保存状态文字对比度提高；滚动条变细。深色主题与紧凑密度不受影响。② 修复英文界面下页眉标题与副标题仍显示中文默认文案的问题：默认名称（心理咨询师工作台 / 本地心理咨询记录与工作管理）会随界面语言显示，自己改过的名称不处理。③ 侧边栏折叠按钮的「收起」在英文下正确显示 Collapse。④ 页眉右上角的语言切换已移除，界面语言改到「设置 → 个性化设置 → 工作台」卡内切换（登录页右上角的切换保留）。⑤ 中文界面下「常用」与模块管理里的模块名不再残留英文：切换语言时收藏栏、收藏勾选与模块管理列表会按当前语言重刷；另有 14 个词条的英译在多次切换后会变的词（咨询记录、量表评估、收费记录等）已统一为固定译法。⑥ 字号补齐「特大」的英译 Extra large；侧边栏搜索框占位文字、备份健康卡状态文字、来访者空状态说明补齐英译。⑦ 主题色：色板放大到 36px 且选中圈更醒目；自定义颜色除系统取色器外，新增十六进制输入框（填 #RRGGBB 点「应用」即可），在 Windows 应用内取色器打不开时也能改色。⑧ 侧边栏拖拽排序改用指针拖动（按住模块上下拖动，超过小段距离才开始拖，避免误触点击），顺序照常记住。
