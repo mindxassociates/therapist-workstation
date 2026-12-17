@@ -1292,6 +1292,43 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`(()=>{const fs=document.getElementById('fontSize');fs.value='normal';fs.dispatchEvent(new Event('change',{bubbles:true}))})()`);
     await new Promise(r => setTimeout(r, 950));
   } catch (e) { console.error('V3152 TEST ERROR', e); check('V3.15.2 block completed without exception', false); }
+  // ===== V3.17.0 Sessions template pack: note templates, consent forms, PCL-5 / ACE =====
+  try {
+    await flush();
+    let st = savedState();
+    check('V3.17.0 template library has 20 builtins', st.templates.length === 20);
+    check('V3.17.0 new templates seeded', ['伴侣咨询初始评估', '家庭咨询初始评估', '教练会谈记录', 'C-SSRS 自杀风险筛查', '教练会前反思'].every(n => st.templates.some(t => t.name === n)));
+    const ini = st.templates.find(t => t.name === '首次咨询 / 初始评估');
+    check('V3.17.0 initial evaluation upgraded (MSE + risk + goals)', ini && ini.work.includes('精神状态检查') && ini.plan.includes('自杀意念') && ini.plan.includes('治疗目标'));
+    const prog = st.templates.find(t => t.name === '结构化咨询记录');
+    check('V3.17.0 progress note upgraded (interventions + homework)', prog && prog.work.includes('干预措施') && prog.plan.includes('课后作业'));
+    const coup = st.templates.find(t => t.name === '伴侣 / 家庭咨询记录');
+    check('V3.17.0 couples/family note upgraded (session type + stance)', coup && coup.focus.includes('会谈类型') && coup.work.includes('咨询师保持的立场'));
+    const dis = st.templates.find(t => t.name === '阶段小结 / 结案小结');
+    check('V3.17.0 discharge content merged into summary template', dis && dis.plan.includes('结案原因') && dis.next.includes('结案后计划'));
+    const cssrs = st.templates.find(t => t.name === 'C-SSRS 自杀风险筛查');
+    check('V3.17.0 C-SSRS has the six questions and risk levels, no total score', cssrs && cssrs.updates.includes('睡着后不再醒来') && cssrs.plan.includes('低 / 中 / 高'));
+    w.eval(`showView('forms')`); await tick(); await flush();
+    st = savedState();
+    check('V3.17.0 forms seeded (13 pack forms present)', (st.forms || []).length >= 13);
+    const consent = (st.forms || []).find(f => f.name === '心理咨询知情同意书');
+    check('V3.17.0 psychotherapy consent carries the full bilingual text', consent && (consent.richText || '').length > 20000 && consent.richText.includes('中文译文') && !/Mind X|281|Texas/.test(consent.richText));
+    check('V3.17.0 all consent/intake forms present', ['远程咨询知情同意书', '生活教练服务协议', '电子邮件与短信沟通同意书', '社交媒体政策同意书', '伴侣 / 家庭咨询附加协议', '隐私实践通知确认', '来访者权利与咨询师职责告知', '远程咨询紧急情况告知', '线上咨询小贴士', '接待访谈问卷'].every(n => (st.forms || []).some(f => f.name === n)));
+    const emg = (st.forms || []).find(f => f.name === '远程咨询紧急情况告知');
+    check('V3.17.0 emergency form has contact/hospital/police fields', emg && emg.fields.length === 9 && emg.fields.some(f => f.label === '紧急联系人电话'));
+    const iv = (st.forms || []).find(f => f.name === '接待访谈问卷');
+    check('V3.17.0 intake interview has 11 question fields', iv && iv.fields.length === 11 && iv.fields.some(f => f.type === 'radio'));
+    w.eval(`openAssessment()`); await tick();
+    w.eval(`aScale.value='PCL-5'; renderAssessmentItems()`);
+    check('V3.17.0 PCL-5 renders 20 items x 5 options', w.document.querySelectorAll('#aItems input[type=radio]').length === 100);
+    w.eval(`document.querySelectorAll('#aItems > div').forEach(d => { const r = d.querySelector('input[value="2"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } })`);
+    check('V3.17.0 PCL-5 scores 40 at all-2 and flags the cutoff', w.document.getElementById('aTotal').textContent === '40' && w.document.getElementById('aSeverity').textContent.includes('PTSD'));
+    w.eval(`aScale.value='ACE'; renderAssessmentItems()`);
+    w.eval(`document.querySelectorAll('#aItems > div').forEach(d => { const r = d.querySelector('input[value="1"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } })`);
+    check('V3.17.0 ACE counts Yes answers (10 at all-yes)', w.document.getElementById('aTotal').textContent === '10');
+    w.eval(`assessmentDialog.close()`);
+  } catch (e) { console.error('V317 TEST ERROR', e); check('V3.17.0 block completed without exception', false); }
+
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
