@@ -192,6 +192,20 @@ body.nav-collapsed nav button[data-view]::first-letter{font-size:15px}
 #prepDialog .modal{max-width:660px}
 #prepDialog h4{margin:14px 0 6px}
 </style>
+<style id="v319css">
+#brandRow{display:flex;align-items:center;gap:9px;padding:0 4px 12px}
+.brand-mark{color:var(--accent);display:inline-flex;flex:none}
+.brand-mark svg{width:27px;height:27px}
+.brand-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#brandToggleSlot{margin-left:auto;flex:none;display:inline-flex}
+#navToggleBtn{width:30px;height:30px;min-width:30px;padding:0;margin:0;text-align:center;font-size:17px;line-height:1;border-radius:8px}
+nav{transition:width .25s ease,padding .25s ease}
+main{transition:margin-left .25s ease,width .25s ease}
+body.nav-collapsed #brandRow{flex-direction:column;gap:7px;padding-bottom:10px}
+body.nav-collapsed .brand-name{display:none}
+body.nav-collapsed #brandToggleSlot{margin-left:0}
+body.nav-collapsed .nav-developer{display:none}
+</style>
 <style id="v313css">
 .kb-focus{outline:2px solid var(--accent,#4a778b)!important;outline-offset:2px}
 .plan-changed{color:#b3261e;font-size:11px;margin-left:6px;font-weight:600}
@@ -298,7 +312,7 @@ tbody tr{transition:background .12s ease}
 <body>
 <header><div class="row" style="align-items:center;gap:12px"><img id="brandLogo" alt="" style="display:none;height:38px;max-width:150px;object-fit:contain"><div><h1 id="appTitle">心理咨询师工作台</h1><small id="appSubtitle">本地心理咨询记录与工作管理</small></div></div><div class="row"><div><div id="saveStatus">已保存在本机</div><div class="privacy-strip">数据只保存在本机加密数据库中，不上传云端</div></div><button class="secondary no-print" style="padding:7px 10px" onclick="lockWorkspace()">锁定</button></div></header>
 <div class="shell">
-<nav class="no-print"><div style="padding:2px 2px 10px"><input id="navSearch" placeholder="搜索来访者…" style="border-radius:10px" onkeydown="if(event.key==='Enter')navSearchGo()"></div>
+<nav class="no-print"><div id="brandRow"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c-4.2 0-6.5-2.6-6.5-6.5C9.4 7.5 12 9.8 12 14z"/><path d="M12 11.5c0-3.8 2.2-6 6-6 0 3.8-2.2 6-6 6z"/><path d="M3 21.5c2.8-1.4 5.2-1.4 9 0 3.8-1.4 6.2-1.4 9 0"/></svg></span><span class="brand-name">心理咨询师工作台</span><span id="brandToggleSlot"></span></div><div style="padding:2px 2px 10px"><input id="navSearch" placeholder="搜索来访者…" style="border-radius:10px" onkeydown="if(event.key==='Enter')navSearchGo()"></div>
 <div id="favNav"></div>
 <div class="group">工作台</div>
 <button data-view="dashboard" class="active">今日工作台</button>
@@ -336,7 +350,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 <button data-view="privacy">隐私与合规</button>
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.4.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.19.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -2889,6 +2903,18 @@ Object.assign(window.__I18N_EN__, {
 '「姓名」列必须指定。': 'The Name column must be mapped.',
 'SCL-90 会同时给出总分、阳性项目数与十个因子分；SDS / SAS 含反向计分题并自动换算标准分；PSQI 按七个成分计分；PCL-5 总分 0–80 分，31 分起为临床关注阈值；ACE 为 10 项是 / 否筛查，总分为「是」的题数；WHO-5 为 5 题幸福感指数，总分 0–25（百分制 = 总分 × 4），12 分及以下提示幸福感偏低。': 'SCL-90 also reports the total score, the number of positive items and ten factor scores; SDS / SAS include reverse-scored items and convert to standard scores automatically; PSQI is scored by its seven components; PCL-5 totals 0-80 with 31 as the clinical-attention cutoff; ACE is a 10-item yes/no screen scored as the number of Yes answers; WHO-5 is a 5-item well-being index, total 0-25 (percentage = total x 4), with 12 or below suggesting low well-being.'
 });
+</script>
+
+<script>
+// ===== V3.19.0 品牌行侧边栏：品牌置顶 + 图标折叠钮 =====
+(function () {
+  const slot = document.getElementById('brandToggleSlot');
+  const btn = document.getElementById('navToggleBtn');
+  if (slot && btn) { btn.style.cssText = ''; slot.appendChild(btn) }
+})();
+function brandToggleLabelV319() { const b = document.getElementById('navToggleBtn'); if (!b) return; const v = document.body.classList.contains('nav-collapsed') ? '›' : '‹'; if (b.textContent !== v) b.textContent = v }
+if (typeof fixNavLabelV3141 === 'function') { const _fnl319 = fixNavLabelV3141; fixNavLabelV3141 = function () { _fnl319(); brandToggleLabelV319() } }
+brandToggleLabelV319();
 </script>
 
 </body>

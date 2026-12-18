@@ -1225,10 +1225,10 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.14.1 header subtitle shows English default in EN', w.eval(`document.getElementById('appSubtitle').textContent`) === 'Local counseling records & practice management');
     w.eval(`renderAll()`); await new Promise(r => setTimeout(r, 60));
     check('V3.14.1 header stays English after re-render', w.eval(`document.getElementById('appTitle').textContent`) === 'Therapist Workstation');
-    check('V3.14.1 collapse label in EN', w.eval(`document.getElementById('navToggleBtn').textContent`) === '« Collapse');
+    check('V3.19.0 collapse toggle is a chevron (EN)', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 160));
     check('V3.14.1 header back to Chinese in ZH', w.eval(`document.getElementById('appTitle').textContent`) === '心理咨询师工作台');
-    check('V3.14.1 collapse label back to Chinese in ZH', w.eval(`document.getElementById('navToggleBtn').textContent`) === '« 收起');
+    check('V3.19.0 collapse toggle is a chevron (ZH)', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
   } catch (e) { console.error('V3141 TEST ERROR', e); check('V3.14.1 block completed without exception', false); }
   // ===== V3.14.1 language control moved to Settings =====
   try {
@@ -1352,6 +1352,23 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     const imp1 = (stc.clients || []).find(c => c.name === '导入映射测试');
     check('V3.18.0 CSV import honours the manual column mapping', !!imp1 && imp1.contact === '13811112222');
   } catch (e) { console.error('V318 TEST ERROR', e); check('V3.18.0 block completed without exception', false); }
+
+  // ===== V3.19.0 brand-row sidebar =====
+  try {
+    check('V3.19.0 brand row is the first element in the sidebar', w.eval(`document.querySelector('nav').firstElementChild.id`) === 'brandRow');
+    check('V3.19.0 brand name shows the product name', w.eval(`document.querySelector('.brand-name').textContent`) === '心理咨询师工作台');
+    check('V3.19.0 fold toggle lives in the brand row', w.eval(`document.getElementById('brandToggleSlot').contains(document.getElementById('navToggleBtn'))`));
+    check('V3.19.0 nav rows keep icon + label', w.eval(`!!document.querySelector('nav button[data-view] .nav-ico') && !!document.querySelector('nav button[data-view] .nav-txt')`));
+    w.eval(`document.getElementById('navToggleBtn').click()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.19.0 toggle folds the sidebar and flips the chevron', w.eval(`document.body.classList.contains('nav-collapsed')`) && w.eval(`document.getElementById('navToggleBtn').textContent`) === '›');
+    w.eval(`document.getElementById('navToggleBtn').click()`); await new Promise(r => setTimeout(r, 60));
+    check('V3.19.0 toggle unfolds the sidebar', !w.eval(`document.body.classList.contains('nav-collapsed')`) && w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
+    w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 200));
+    check('V3.19.0 brand name translates', w.eval(`document.querySelector('.brand-name').textContent`) === 'Therapist Workstation');
+    check('V3.19.0 chevron survives the language switch', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
+    w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 200));
+    check('V3.19.0 smooth fold transition is in place', (w.eval(`[...document.querySelectorAll('style')].map(x => x.textContent).join(' ')`)).includes('v319') === false && (w.eval(`document.getElementById('v319css').textContent`)).includes('transition:width .25s ease'));
+  } catch (e) { console.error('V319 TEST ERROR', e); check('V3.19.0 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
