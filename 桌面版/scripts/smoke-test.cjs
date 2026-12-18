@@ -1329,6 +1329,30 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`assessmentDialog.close()`);
   } catch (e) { console.error('V317 TEST ERROR', e); check('V3.17.0 block completed without exception', false); }
 
+  // ===== V3.18.0 WHO-5 / CSV column mapping / ICS end time =====
+  try {
+    w.eval(`openAssessment()`); await tick();
+    w.eval(`aScale.value='WHO-5'; renderAssessmentItems()`);
+    check('V3.18.0 WHO-5 renders 5 items x 6 options', w.document.querySelectorAll('#aItems input[type=radio]').length === 30);
+    w.eval(`document.querySelectorAll('#aItems > div').forEach(d => { const r = d.querySelector('input[value="5"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } })`);
+    check('V3.18.0 WHO-5 scores 25 at all-top and shows percentage 100', w.document.getElementById('aTotal').textContent === '25' && w.document.getElementById('aSeverity').textContent.includes('幸福感良好') && w.document.getElementById('aSeverity').textContent.includes('100'));
+    w.eval(`document.querySelectorAll('#aItems > div').forEach(d => { const r = d.querySelector('input[value="0"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } })`);
+    check('V3.18.0 WHO-5 low score flags the well-being note', w.document.getElementById('aTotal').textContent === '0' && (w.document.getElementById('aRiskNote').textContent || '').includes('幸福感指数偏低'));
+    w.eval(`assessmentDialog.close()`);
+    w.eval(`db.events.push({ id: 'evtics318', date: '2026-12-20', time: '10:00', endTime: '10:50', type: '心理咨询', clientId: '', title: 'ICS测试日程', notes: '', mode: '', timezone: 'Asia/Shanghai', status: '已确认', videoLink: '', createdAt: '', updatedAt: '' })`);
+    check('V3.18.0 ICS export includes DTEND when end time is set', w.eval(`buildICS()`).includes('DTEND:20261220T105000'));
+    const imp = w.eval(`importICS('BEGIN:VCALENDAR\\r\\nVERSION:2.0\\r\\nBEGIN:VEVENT\\r\\nUID:x1@test\\r\\nDTSTART:20261221T110000\\r\\nDTEND:20261221T113000\\r\\nSUMMARY:导入测试日程\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR')`);
+    check('V3.18.0 ICS import captures the end time', imp === 1 && w.eval(`(db.events.find(e => e.title === '导入测试日程') || {}).endTime`) === '11:30');
+    w.eval(`importDialog.showModal()`);
+    w.eval(`importRows = [['客户名', '手机', '城市'], ['导入映射测试', '13811112222', '上海']]`);
+    w.eval(`csvMapV318 = { name: 0, contact: 1, gender: -1, dob: -1, status: -1, fee: -1, tags: -1, notes: -1 }`);
+    w.eval(`doImportClients()`);
+    await flush();
+    const stc = savedState();
+    const imp1 = (stc.clients || []).find(c => c.name === '导入映射测试');
+    check('V3.18.0 CSV import honours the manual column mapping', !!imp1 && imp1.contact === '13811112222');
+  } catch (e) { console.error('V318 TEST ERROR', e); check('V3.18.0 block completed without exception', false); }
+
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
