@@ -1413,6 +1413,35 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.20.0 finance view has the CSV export button', !!w.eval(`document.getElementById('finCsvBtn320')`));
   } catch (e) { console.error('V320 TEST ERROR', e); check('V3.20.0 block completed without exception', false); }
 
+
+  // ===== V3.20.1 auto-drafts + to-sign queue + overlap pre-warning =====
+  try {
+    w.eval(`desktopDB.setPref('autoDraftSinceV321','2026-01-01')`);
+    w.eval(`(()=>{const y=addDaysStr(todayLocal(),-1); db.clients.push({id:'v321c1',name:'自动草稿测试',status:'进行中',dob:'',gender:'',contact:'',start:'2026-01-01',tags:[],goals:'',context:'',createdAt:'',updatedAt:''}); db.events.push({id:'v321e1',date:y,time:'10:00',endTime:'10:50',type:'心理咨询',clientId:'v321c1',title:'心理咨询',notes:'',mode:'视频',timezone:'Asia/Shanghai',status:'已确认',videoLink:'',createdAt:'',updatedAt:''}); db.events.push({id:'v321e2',date:y,time:'14:00',endTime:'14:50',type:'心理咨询',clientId:'v321c1',title:'心理咨询',notes:'',mode:'视频',timezone:'Asia/Shanghai',status:'已取消',videoLink:'',createdAt:'',updatedAt:''}); save();})()`);
+    await flush();
+    w.eval(`showView('dashboard')`); await flush();
+    check('V3.20.1 ended consult auto-creates exactly one linked draft', w.eval(`db.sessions.filter(s=>s.eventId==='v321e1').length`) === 1);
+    check('V3.20.1 cancelled consult gets no draft', w.eval(`db.sessions.filter(s=>s.eventId==='v321e2').length`) === 0);
+    check('V3.20.1 draft carries the template body and the auto-draft flag', w.eval(`(()=>{const s=db.sessions.find(s=>s.eventId==='v321e1');return !!s&&s.autoDraft===true&&(s.focus||'').length>0})()`));
+    check('V3.20.1 drafted event leaves the missing list and generation is idempotent', w.eval(`!missingConsultEvents().some(e=>e.id==='v321e1')&&autoDraftSessions321()===0`));
+    w.eval(`db.sessions.push({id:'v321signed',clientId:'v321c1',date:'2026-12-01',duration:'50',focus:'已签主题xyz',signedAt:'2026-12-01T10:00:00.000Z',updatedAt:''}); save()`);
+    await flush();
+    w.eval(`showView('sessions'); setSessionTab('tosign')`); await flush();
+    check('V3.20.1 to-sign tab exists', !!w.eval(`document.getElementById('sessionTabSign')`));
+    check('V3.20.1 to-sign queue lists unsigned notes but not signed ones', w.eval(`document.getElementById('sessionsTable').textContent`).includes('自动草稿测试') && !w.eval(`document.getElementById('sessionsTable').textContent`).includes('已签主题xyz'));
+    w.eval(`setSessionTab('all')`); await flush();
+    check('V3.20.1 auto-drafts are tagged in the main list', w.eval(`document.getElementById('sessionsTable').textContent`).includes('草稿 · 未签名'));
+    w.eval(`window.__cfMsgs=[]; window.confirm=(m)=>{window.__cfMsgs.push(m); return false}; db.events.push({id:'v321x1',date:todayLocal(),time:'10:00',endTime:'10:50',type:'个人事务',clientId:'',title:'已有安排',notes:'',mode:'',timezone:'Asia/Shanghai',status:'已确认',videoLink:'',createdAt:'',updatedAt:''}); save()`);
+    await flush();
+    w.eval(`openEvent(); eDate.value=todayLocal(); eTime.value='10:30'; eEndTime.value='11:20'; eTitle.value='冲突测试'; eType.value='个人事务'`);
+    const evBefore = w.eval(`db.events.length`);
+    w.eval(`saveEvent()`);
+    check('V3.20.1 overlap asks before saving and blocks on No', w.eval(`db.events.length`) === evBefore && w.eval(`window.__cfMsgs.some(m=>m.includes('时间重叠提醒'))`));
+    w.eval(`window.confirm=()=>true; saveEvent()`);
+    await flush();
+    check('V3.20.1 overlap saves after confirmation', w.eval(`db.events.length`) === evBefore + 1);
+  } catch (e) { console.error('V321 TEST ERROR', e); check('V3.20.1 block completed without exception', false); }
+
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);

@@ -350,7 +350,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 <button data-view="privacy">隐私与合规</button>
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.20.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.20.1</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -3113,6 +3113,98 @@ if (window.I18N_PATTERNS) window.I18N_PATTERNS.push(
   [/^· (.+) · 每 (\d+) 周 · 尚未测过$/, (m, s, w) => '· ' + s + ' · every ' + w + ' weeks · not yet measured'],
   [/^将移动：咨询记录 (\d+) 条 · 日程 (\d+) 条 · 收费 (\d+) 条 · 量表 (\d+) 条 · 风险评估 (\d+) 条 · 表单 (\d+) 份 · 文件 (\d+) 个$/, (m, a, b, c, d, e, f, g) => 'Will move: ' + a + ' sessions · ' + b + ' appointments · ' + c + ' charges · ' + d + ' measures · ' + e + ' risk assessments · ' + f + ' forms · ' + g + ' files']
 );
+
+</script>
+<script>
+
+/* ===== V3.20.1: 自动草稿 / 待签队列 / 双重预订警告前置（借鉴 Practice Notes） ===== */
+function el321(id){return document.getElementById(id)}
+
+/* --- 1) 会谈结束自动生成记录草稿：仅处理本功能上线后结束的会谈；取消/爽约不生成；按个案类型与是否首次套模板 --- */
+function draftTemplateFor321(e){
+  const c = db.clients.find(x => x.id === e.clientId);
+  const recs = (db.templates || []).filter(t => !t.kind || t.kind === '记录' || t.kind === '通用');
+  if (!recs.length) return null;
+  const byName = kws => recs.find(t => kws.every(k => t.name.includes(k))) || recs.find(t => kws.some(k => t.name.includes(k)));
+  const first = !db.sessions.some(s => s.clientId === e.clientId);
+  let t = null;
+  const ct = (c && c.caseType) || '';
+  if (ct.includes('伴侣')) t = byName(first ? ['伴侣', '初始'] : ['伴侣', '记录']) || byName(['伴侣']);
+  else if (ct.includes('家庭')) t = byName(first ? ['家庭', '初始'] : ['家庭']) || byName(['伴侣']);
+  else if (first) t = byName(['初始评估']) || byName(['首次咨询']);
+  if (!t) t = byName(['结构化']) || recs[0];
+  return t;
+}
+function eventEndMinutes321(e){
+  const parse = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null };
+  const end = parse(e.endTime); if (end !== null) return end;
+  const start = parse(e.time); return start === null ? null : start + 50;
+}
+let autoDraftRunning321 = false;
+function autoDraftSessions321(){
+  if (!window.desktopDB || autoDraftRunning321) return 0;
+  const today = todayLocal();
+  let since = null;
+  try { since = desktopDB.getPref('autoDraftSinceV321') } catch (e) { }
+  if (!since) { try { desktopDB.setPref('autoDraftSinceV321', today) } catch (e) { } return 0 }
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const cands = missingConsultEvents().filter(e => e.date >= since && !['已取消', '爽约', '迟到取消'].includes(e.status || '') && (e.date < today || (eventEndMinutes321(e) !== null && eventEndMinutes321(e) <= nowMin)));
+  if (!cands.length) return 0;
+  autoDraftRunning321 = true;
+  let made = 0;
+  try {
+    for (const e of cands) {
+      if (made >= 20) break;
+      const tpl = draftTemplateFor321(e);
+      const c = db.clients.find(x => x.id === e.clientId);
+      const dur = (() => { const s = String(e.time || '').match(/^(\d{1,2}):(\d{2})/), en = String(e.endTime || '').match(/^(\d{1,2}):(\d{2})/); return (s && en) ? String((Number(en[1]) * 60 + Number(en[2])) - (Number(s[1]) * 60 + Number(s[2]))) : '50' })();
+      db.sessions.push({ id: uid(), eventId: e.id, clientId: e.clientId, date: e.date, duration: dur, mode: e.mode || '视频', recordMode: 'detailed', focus: tpl ? (tpl.focus || '') : '', updates: tpl ? (tpl.updates || '') : '', work: tpl ? (tpl.work || '') : '', response: tpl ? (tpl.response || '') : '', plan: tpl ? (tpl.plan || '') : '', next: tpl ? (tpl.next || '') : '', simpleTheme: '', simpleChanges: '', simpleWork: '', simplePlan: '', keyFocus: '', keyRisk: '', keyNext: '', attendeeIds: (c && c.memberIds) ? [...c.memberIds] : [], autoDraft: true, updatedAt: new Date().toISOString() });
+      made++;
+    }
+  } finally { autoDraftRunning321 = false }
+  if (made) save();
+  return made;
+}
+const _rtwOrig321 = renderTodayWorkspace;
+renderTodayWorkspace = function () { _rtwOrig321(); try { autoDraftSessions321() } catch (e) { } };
+const _svOrig321 = showView;
+showView = function (v) { _svOrig321(v); try { autoDraftSessions321() } catch (e) { } };
+
+/* --- 2) 待签队列 + 草稿标记（记录列表第三版：含 V3.20 分页） --- */
+(function () {
+  const tg = document.querySelector('#sessions .view-toggle');
+  if (tg && !el321('sessionTabSign')) { const b = document.createElement('button'); b.id = 'sessionTabSign'; b.textContent = '待签名'; b.onclick = () => setSessionTab('tosign'); tg.appendChild(b) }
+})();
+renderSessions = function () {
+  const isMissing = sessionTab === 'missing', isSign = sessionTab === 'tosign';
+  if (typeof sessionTabAll !== 'undefined') { sessionTabAll.classList.toggle('active', !isMissing && !isSign); sessionTabMissing.classList.toggle('active', isMissing); const sb = el321('sessionTabSign'); if (sb) sb.classList.toggle('active', isSign) }
+  sessionsTable.style.display = isMissing ? 'none' : 'block'; missingSessionsList.style.display = isMissing ? 'block' : 'none';
+  if (isMissing) { const m = missingConsultEvents(); missingSessionsList.innerHTML = m.length ? m.map(e => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(cn(e.clientId))}</b> · ${esc(e.date)} ${esc(e.time || '')}<div class="muted">${esc(e.title || '心理咨询')}${e.mode ? ' · ' + esc(e.mode) : ''}</div><a class="action" onclick="openSession('','${e.clientId}','${e.date}','${e.id}')">补写咨询记录</a></div>`).join('') : '<div class="empty">没有待补的咨询记录</div>'; return }
+  if (isSign) {
+    const a = [...db.sessions].filter(s => !s.signedAt).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+    sessionsTable.innerHTML = a.length ? `<table><tr><th>日期</th><th>来访者</th><th>主题</th><th>状态</th><th></th></tr>${a.map(s => `<tr><td>${esc(s.date)}</td><td>${esc(cn(s.clientId))}</td><td>${esc(s.focus || s.simpleTheme || s.keyFocus || '—').slice(0, 80)}</td><td>${s.autoDraft ? '<span class="tag">草稿</span>' : '<span class="muted">未签名</span>'}</td><td><a class="action" onclick="openSession('${s.id}')">打开</a></td></tr>`).join('')}</table>` : '<div class="empty">没有待签名的记录</div>';
+    return;
+  }
+  const a = [...db.sessions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const shown = a.slice(0, sessLimit320);
+  sessionsTable.innerHTML = a.length ? `<table><tr><th>日期</th><th>来访者</th><th>主题</th><th>时长</th><th>签名</th><th></th></tr>${shown.map(s => `<tr><td>${esc(s.date)}</td><td>${esc(cn(s.clientId))}${s.attendeeIds && s.attendeeIds.length ? ' + ' + s.attendeeIds.map(m => esc(cn(m))).join('、') : ''}</td><td>${esc(s.focus || s.simpleTheme || s.keyFocus || '—').slice(0, 80)}</td><td>${esc(s.duration || '—')} 分钟</td><td>${s.signedAt ? '<span class="tag">已签名</span>' : (s.autoDraft ? '<span class="tag">草稿 · 未签名</span>' : '<span class="muted">未签名</span>')}</td><td><a class="action" onclick="openSession('${s.id}')">${s.signedAt ? '查看' : '编辑'}</a> · <a class="action" onclick="delSession('${s.id}')">删除</a></td></tr>`).join('')}</table>${a.length > sessLimit320 ? `<div class="row" style="margin-top:10px"><span class="muted">共 ${a.length} 条记录 · 已显示 ${shown.length} 条</span><button class="secondary small" onclick="sessMore320(false)">显示更多</button><button class="secondary small" onclick="sessMore320(true)">全部显示</button></div>` : ''}` : emptyState('≡', '还没有咨询记录', '完成咨询后，可在这里建立记录并使用你设置的记录模板。', '新建咨询记录', "openSession()")
+};
+
+/* --- 3) 双重预订警告前置：保存前先确认 --- */
+const _saveEventOrig321 = saveEvent;
+saveEvent = function () {
+  try {
+    const cand = { id: eId.value || '', date: normalizeDateValue(eDate.value), time: eTime.value, title: eTitle.value, type: eType.value };
+    const cf = eventConflict(cand, cand.id || '');
+    if (cf) { if (!confirm('时间重叠提醒：这一天 ' + (cf.time || '') + ' 已有「' + (cf.title || cf.type || '日程') + '」，与新日程的时间可能重叠。仍要保存吗？')) return }
+  } catch (e) { }
+  _saveEventOrig321();
+};
+
+/* --- 双语词条 --- */
+Object.assign(window.__I18N_EN__, {
+  '待签名': 'To sign', '没有待签名的记录': 'No notes waiting to be signed', '草稿': 'Draft', '草稿 · 未签名': 'Draft · Unsigned', '打开': 'Open'
+});
 
 </script>
 </body>
