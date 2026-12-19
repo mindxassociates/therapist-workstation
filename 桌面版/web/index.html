@@ -350,7 +350,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 <button data-view="privacy">隐私与合规</button>
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.19.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.20.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -2917,5 +2917,203 @@ if (typeof fixNavLabelV3141 === 'function') { const _fnl319 = fixNavLabelV3141; 
 brandToggleLabelV319();
 </script>
 
+<dialog id="measurePlanDialog"><div class="inner"><h3>设置复测计划</h3><input type="hidden" id="mpClientId"><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="mpEnabled" style="width:auto"> 启用复测计划</label><label>量表</label><select id="mpScale"></select><label>复测周期</label><select id="mpWeeks"><option value="2">每 2 周</option><option value="3">每 3 周</option><option value="4" selected>每 4 周</option><option value="6">每 6 周</option><option value="8">每 8 周</option><option value="12">每 12 周</option></select><div class="row" style="margin-top:14px"><button class="primary" onclick="saveMeasurePlan()">保存计划</button><button class="secondary" onclick="measurePlanDialog.close()">取消</button></div></div></dialog>
+<dialog id="mergeDialog"><div class="inner"><h3>合并重复档案</h3><input type="hidden" id="mgKeepId"><p class="muted">将把所选档案的咨询记录、日程、收费、量表、文档等全部合并到当前档案，所选档案会移到回收站。</p><label>选择要合并进来的重复档案</label><input id="mgFilter" placeholder="按姓名筛选" oninput="renderMergeList320(this.value)"><select id="mgDupId" size="8" style="margin-top:8px" onchange="updateMergePreview320()"></select><p class="muted" id="mgPreview" style="margin-top:8px"></p><div class="row" style="margin-top:14px"><button class="primary" onclick="doMergeClients()">确认合并</button><button class="secondary" onclick="mergeDialog.close()">取消</button></div></div></dialog>
+<script>
+
+/* ===== V3.20.0: 性能（记录分页 / 计数预聚合 / 保存合并）+ 档案合并 + 复盘提醒 + 复测计划 + 收费 CSV ===== */
+function el320(id){return document.getElementById(id)}
+
+/* --- 1) 保存合并：一次写入进行时，后续保存合并为一次追加写入；单次保存仍立即落盘 --- */
+const _pwOrig320 = persistWorkspace;
+let pwBusy320 = false, pwAgain320 = false, pwWaiters320 = [];
+persistWorkspace = function (reason = '') {
+  return new Promise(res => {
+    if (pwBusy320) { pwAgain320 = true; pwWaiters320.push(res); return }
+    pwBusy320 = true;
+    _pwOrig320(reason).then(ok => {
+      pwBusy320 = false; res(ok);
+      if (pwAgain320) { pwAgain320 = false; const w = pwWaiters320; pwWaiters320 = []; persistWorkspace('合并保存').then(ok2 => w.forEach(r => r(ok2))) }
+    });
+  });
+};
+
+/* --- 2) 咨询记录列表分页：默认显示最近 60 条，可逐步展开 --- */
+let sessLimit320 = 60;
+function sessMore320(all) { sessLimit320 = all ? Number.MAX_SAFE_INTEGER : sessLimit320 + 100; renderSessions() }
+const _setSessionTab320 = setSessionTab;
+setSessionTab = function (tab) { sessLimit320 = 60; _setSessionTab320(tab) };
+renderSessions = function () {
+  const isMissing = sessionTab === 'missing';
+  if (typeof sessionTabAll !== 'undefined') { sessionTabAll.classList.toggle('active', !isMissing); sessionTabMissing.classList.toggle('active', isMissing) }
+  sessionsTable.style.display = isMissing ? 'none' : 'block'; missingSessionsList.style.display = isMissing ? 'block' : 'none';
+  if (isMissing) { const m = missingConsultEvents(); missingSessionsList.innerHTML = m.length ? m.map(e => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(cn(e.clientId))}</b> · ${esc(e.date)} ${esc(e.time || '')}<div class="muted">${esc(e.title || '心理咨询')}${e.mode ? ' · ' + esc(e.mode) : ''}</div><a class="action" onclick="openSession('','${e.clientId}','${e.date}','${e.id}')">补写咨询记录</a></div>`).join('') : '<div class="empty">没有待补的咨询记录</div>'; return }
+  const a = [...db.sessions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const shown = a.slice(0, sessLimit320);
+  sessionsTable.innerHTML = a.length ? `<table><tr><th>日期</th><th>来访者</th><th>主题</th><th>时长</th><th>签名</th><th></th></tr>${shown.map(s => `<tr><td>${esc(s.date)}</td><td>${esc(cn(s.clientId))}${s.attendeeIds && s.attendeeIds.length ? ' + ' + s.attendeeIds.map(m => esc(cn(m))).join('、') : ''}</td><td>${esc(s.focus || s.simpleTheme || s.keyFocus || '—').slice(0, 80)}</td><td>${esc(s.duration || '—')} 分钟</td><td>${s.signedAt ? '<span class="tag">已签名</span>' : '<span class="muted">未签名</span>'}</td><td><a class="action" onclick="openSession('${s.id}')">${s.signedAt ? '查看' : '编辑'}</a> · <a class="action" onclick="delSession('${s.id}')">删除</a></td></tr>`).join('')}</table>${a.length > sessLimit320 ? `<div class="row" style="margin-top:10px"><span class="muted">共 ${a.length} 条记录 · 已显示 ${shown.length} 条</span><button class="secondary small" onclick="sessMore320(false)">显示更多</button><button class="secondary small" onclick="sessMore320(true)">全部显示</button></div>` : ''}` : emptyState('≡', '还没有咨询记录', '完成咨询后，可在这里建立记录并使用你设置的记录模板。', '新建咨询记录', "openSession()")
+};
+
+/* --- 3) 来访者列表：记录数一次预聚合，不再逐行全表扫描 --- */
+renderClients = function () {
+  const counts = {}; (db.sessions || []).forEach(s => { counts[s.clientId] = (counts[s.clientId] || 0) + 1 });
+  const q = (clientFilter.value || '').toLowerCase(), a = db.clients.filter(c => c.status !== '已归档' && c.status !== '已结束').filter(c => JSON.stringify(c).toLowerCase().includes(q));
+  clientsTable.innerHTML = a.length ? `<table><tr><th>来访者</th><th>出生年月日</th><th>性别</th><th>状态</th><th>首次咨询</th><th>记录</th><th></th></tr>${a.map(c => `<tr><td><a class="action" onclick="viewClient('${c.id}')">${esc(c.name)}</a><br>${(c.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</td><td>${esc(c.dob || '—')}</td><td>${esc(c.gender || '—')}</td><td>${esc(c.status)}</td><td>${esc(c.start)}</td><td>${counts[c.id] || 0}</td><td><a class="action" onclick="openClient('${c.id}')">编辑</a> · <a class="action" onclick="archiveClient('${c.id}')">归档</a></td></tr>`).join('')}</table>` : '<div class="empty"><div class="empty-title">还没有来访者档案</div><div class="empty-desc">建立第一位来访者档案后，就可以在这里管理咨询记录、日程、收费与量表。</div><div class="empty-action"><button class="primary" onclick="openClient()">+ 新建来访者</button> <button class="secondary" onclick="addSampleClient()">添加一位虚构示例来访者</button></div></div>'
+};
+
+/* --- 4) 方案复盘到期 → 今日待处理 --- */
+const _piOrig320 = pendingItems;
+pendingItems = function () {
+  const out = _piOrig320(); const t = todayLocal();
+  db.clients.filter(c => c.status === '进行中' && c.plan && c.plan.reviewDate && c.plan.reviewDate <= t).sort((a, b) => a.plan.reviewDate.localeCompare(b.plan.reviewDate)).slice(0, 5).forEach(c => out.push({ tag: '方案复盘', text: c.name + ' · 复盘日期 ' + c.plan.reviewDate, btn: '查看方案', act: "openPlan('" + c.id + "')" }));
+  return out;
+};
+
+/* --- 5) 量表复测计划（按来访者） --- */
+function openMeasurePlan(cid) {
+  const c = db.clients.find(x => x.id === cid); if (!c) return;
+  el320('mpClientId').value = cid;
+  const p = c.measurePlan || null;
+  el320('mpEnabled').checked = !!p;
+  el320('mpScale').innerHTML = Object.keys(SCALES).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  if (p) { el320('mpScale').value = p.scale; el320('mpWeeks').value = String(p.weeks) }
+  el320('measurePlanDialog').showModal();
+}
+function saveMeasurePlan() {
+  const cid = el320('mpClientId').value; const c = db.clients.find(x => x.id === cid); if (!c) return;
+  if (el320('mpEnabled').checked) c.measurePlan = { scale: el320('mpScale').value, weeks: Number(el320('mpWeeks').value) || 4 };
+  else delete c.measurePlan;
+  c.updatedAt = new Date().toISOString();
+  el320('measurePlanDialog').close(); save(); viewClient(cid); toast(el320('mpEnabled').checked ? '复测计划已保存' : '复测计划已清除');
+}
+function renderMeasurePlanCard320() {
+  const host = document.getElementById('retestCard'); if (!host) return;
+  let card = document.getElementById('measurePlanCard');
+  const t = todayLocal(); const due = [];
+  db.clients.filter(c => c.status === '进行中' && c.measurePlan).forEach(c => {
+    const p = c.measurePlan;
+    const la = (db.assessments || []).filter(a => a.clientId === c.id && a.scale === p.scale).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    if (!la || addDaysStr(la.date, p.weeks * 7) <= t) due.push({ c, p, la, days: la ? Math.round((new Date(t) - new Date(la.date)) / 86400000) : null });
+  });
+  if (!due.length) { if (card) card.style.display = 'none'; return }
+  if (!card) { card = document.createElement('div'); card.className = 'card'; card.id = 'measurePlanCard'; host.parentElement.insertBefore(card, host.nextSibling) }
+  card.style.display = 'block';
+  card.innerHTML = '<h3>量表复测计划</h3><p class="muted">以下来访者已到计划的复测时间。</p>' + due.map(d => `<div class="between row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${esc(d.c.name)}</b> · ${esc(d.p.scale)} · 每 ${d.p.weeks} 周 · ${d.la ? ('上次 ' + esc(d.la.date) + ' · ' + d.la.total + ' 分（已 ' + d.days + ' 天）') : '尚未测过'}</span><button class="secondary small" onclick="openAssessment('', '${d.c.id}')">新增评估</button></div>`).join('');
+}
+const _rtOrig320 = renderRetestCard;
+renderRetestCard = function () {
+  _rtOrig320();
+  const planned = new Set(db.clients.filter(c => c.measurePlan).map(c => c.id));
+  const card = document.getElementById('retestCard');
+  if (card && planned.size) {
+    [...card.querySelectorAll('button')].forEach(b => { const m = (b.getAttribute('onclick') || '').match(/openAssessment\('', '([^']+)'\)/); if (m && planned.has(m[1])) { const row = b.closest('div'); if (row) row.remove() } });
+    if (!card.querySelectorAll('button').length) card.style.display = 'none';
+  }
+  renderMeasurePlanCard320();
+};
+
+/* --- 6) 重复档案合并 --- */
+function mergeCounts320(dupId) {
+  const n = (arr, key) => (arr || []).filter(x => x[key || 'clientId'] === dupId).length;
+  return { sessions: n(db.sessions), events: n(db.events), finance: n(db.finance), assessments: n(db.assessments), risks: n(db.riskAssessments), forms: n(db.formRecords), files: n(db.clientFiles) };
+}
+function openMergeDialog(cid) {
+  el320('mgKeepId').value = cid; el320('mgFilter').value = '';
+  renderMergeList320(''); el320('mgPreview').textContent = '';
+  el320('mergeDialog').showModal();
+}
+function renderMergeList320(q) {
+  const keepId = el320('mgKeepId').value;
+  const list = db.clients.filter(c => c.id !== keepId && c.status !== '已归档' && c.status !== '已结束' && (!q || c.name.toLowerCase().includes(q.toLowerCase())));
+  el320('mgDupId').innerHTML = list.map(c => `<option value="${c.id}">${esc(c.name)}${c.start ? ' · ' + esc(c.start) : ''}</option>`).join('');
+  updateMergePreview320();
+}
+function updateMergePreview320() {
+  const dupId = el320('mgDupId').value; const box = el320('mgPreview'); if (!box) return;
+  if (!dupId) { box.textContent = ''; return }
+  const n = mergeCounts320(dupId);
+  box.textContent = '将移动：咨询记录 ' + n.sessions + ' 条 · 日程 ' + n.events + ' 条 · 收费 ' + n.finance + ' 条 · 量表 ' + n.assessments + ' 条 · 风险评估 ' + n.risks + ' 条 · 表单 ' + n.forms + ' 份 · 文件 ' + n.files + ' 个';
+}
+function doMergeClients() {
+  const keepId = el320('mgKeepId').value, dupId = el320('mgDupId').value;
+  if (!dupId || dupId === keepId) return alert('请选择要合并进来的重复档案。');
+  const keep = db.clients.find(c => c.id === keepId), dup = db.clients.find(c => c.id === dupId);
+  if (!keep || !dup) return;
+  const n = mergeCounts320(dupId);
+  if (!confirm('确认把「' + dup.name + '」合并到「' + keep.name + '」？\n将移动：咨询记录 ' + n.sessions + ' 条、日程 ' + n.events + ' 条、收费 ' + n.finance + ' 条、量表 ' + n.assessments + ' 条、风险评估 ' + n.risks + ' 条、表单 ' + n.forms + ' 份、文件 ' + n.files + ' 个。\n「' + dup.name + '」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。')) return;
+  const mv = arr => { (arr || []).forEach(x => { if (x.clientId === dupId) x.clientId = keepId }) };
+  mv(db.sessions); mv(db.events); mv(db.finance); mv(db.assessments); mv(db.riskAssessments); mv(db.formRecords); mv(db.clientFiles);
+  (db.sessions || []).forEach(s => { if (s.attendeeIds) s.attendeeIds = [...new Set(s.attendeeIds.map(m => m === dupId ? keepId : m))].filter(m => m !== s.clientId) });
+  (db.groups || []).forEach(g => { if (g.memberIds) g.memberIds = [...new Set(g.memberIds.map(m => m === dupId ? keepId : m))] });
+  (db.clients || []).forEach(c => { if (c.memberIds) c.memberIds = [...new Set(c.memberIds.map(m => m === dupId ? keepId : m))].filter(m => m !== c.id) });
+  (db.tasks || []).forEach(t => { if (t.clientId === dupId) t.clientId = keepId });
+  if (dup.documents && dup.documents.length) keep.documents = (keep.documents || []).concat(dup.documents);
+  db.recent = (db.recent || []).filter(r => r.id !== dupId);
+  moveToTrash('clients', dup);
+  db.clients = db.clients.filter(c => c.id !== dupId);
+  keep.updatedAt = new Date().toISOString();
+  el320('mergeDialog').close(); save(); viewClient(keepId); toast('档案已合并');
+}
+
+/* --- 7) 收费明细 CSV 导出 --- */
+function financeCsvText320() {
+  const rows = [['日期', '来访者', '项目', '应收', '实收', '状态', '开票状态', '方式']];
+  [...(db.finance || [])].sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(f => rows.push([f.date || '', f.clientId ? cn(f.clientId) : '', f.description || f.type || '', f.amount == null ? '' : f.amount, f.received == null ? '' : f.received, f.status || '', f.invoiceStatus || '', f.method || '']));
+  return rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replaceAll('"', '""') + '"').join(',')).join('\n');
+}
+function exportFinanceCsv320() {
+  const blob = new Blob(['\ufeff' + financeCsvText320()], { type: 'text/csv' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '收费明细-' + todayLocal() + '.csv'; a.click(); URL.revokeObjectURL(a.href); toast('收费明细 CSV 已导出');
+}
+
+/* --- 档案页注入：合并按钮 + 复测计划按钮/状态行 --- */
+const _vcOrig320 = viewClient;
+viewClient = function (cid) {
+  _vcOrig320(cid);
+  try {
+    const body = el320('clientDetailBody'); if (!body) return;
+    const c = db.clients.find(x => x.id === cid); if (!c) return;
+    const expBtn = [...body.querySelectorAll('button')].find(b => (b.getAttribute('onclick') || '').includes('exportClientData'));
+    if (expBtn && !el320('mergeBtn320')) { const btn = document.createElement('button'); btn.className = 'secondary'; btn.id = 'mergeBtn320'; btn.textContent = '合并重复档案'; btn.onclick = () => openMergeDialog(cid); expBtn.parentElement.appendChild(btn) }
+    const ah = [...body.querySelectorAll('h3')].find(h => h.textContent.trim() === '量表评估');
+    if (ah && !el320('mpBtn320')) {
+      const row = ah.closest('.between');
+      if (row) {
+        const btn = document.createElement('button'); btn.className = 'secondary no-print'; btn.id = 'mpBtn320'; btn.textContent = '复测计划'; btn.onclick = () => openMeasurePlan(cid); row.appendChild(btn);
+        if (c.measurePlan) { const line = document.createElement('p'); line.className = 'muted'; line.id = 'mpLine320'; line.style.margin = '8px 0 0'; line.textContent = '复测计划：' + c.measurePlan.scale + ' · 每 ' + c.measurePlan.weeks + ' 周'; row.parentElement.insertBefore(line, row.nextSibling) }
+      }
+    }
+  } catch (e) { /* 注入失败不影响档案页 */ }
+};
+
+/* --- 收费页注入：导出 CSV 按钮 --- */
+(function () {
+  const head = document.querySelector('#finance .between.row');
+  if (head && !el320('finCsvBtn320')) { const btn = document.createElement('button'); btn.className = 'secondary'; btn.id = 'finCsvBtn320'; btn.textContent = '导出 CSV'; btn.onclick = exportFinanceCsv320; head.appendChild(btn) }
+})();
+
+/* --- 双语词条 --- */
+Object.assign(window.__I18N_EN__, {
+  '合并重复档案': 'Merge duplicate chart', '复测计划': 'Retest plan', '量表复测计划': 'Measure retest plans',
+  '以下来访者已到计划的复测时间。': 'The clients below are due for their planned retest.',
+  '方案复盘': 'Plan review', '查看方案': 'View plan', '显示更多': 'Show more', '全部显示': 'Show all',
+  '导出 CSV': 'Export CSV', '收费明细 CSV 已导出': 'Finance details exported as CSV', '档案已合并': 'Chart merged',
+  '复测计划已保存': 'Retest plan saved', '复测计划已清除': 'Retest plan cleared',
+  '合并重复档案说明': 'Merge a duplicate chart', '选择要合并进来的重复档案': 'Choose the duplicate chart to merge in',
+  '按姓名筛选': 'Filter by name', '确认合并': 'Merge', '设置复测计划': 'Set retest plan',
+  '启用复测计划': 'Enable retest plan', '复测周期': 'Retest interval', '保存计划': 'Save plan', '清除计划': 'Clear plan',
+  '每 2 周': 'Every 2 weeks', '每 3 周': 'Every 3 weeks', '每 4 周': 'Every 4 weeks', '每 6 周': 'Every 6 weeks', '每 8 周': 'Every 8 weeks', '每 12 周': 'Every 12 weeks',
+  '将把所选档案的咨询记录、日程、收费、量表、文档等全部合并到当前档案，所选档案会移到回收站。': 'All sessions, appointments, charges, measures and documents from the chosen chart will be moved into this chart, and the chosen chart will be moved to the Recycle Bin.',
+  '尚未测过': 'Not yet measured', '量表': 'Measure'
+});
+if (window.I18N_PATTERNS) window.I18N_PATTERNS.push(
+  [/^共 (\d+) 条记录 · 已显示 (\d+) 条$/, (m, a, b) => 'Showing ' + b + ' of ' + a + ' records'],
+  [/^复测计划：(.+) · 每 (\d+) 周$/, (m, s, w) => 'Retest plan: ' + s + ' · every ' + w + ' weeks'],
+  [/^(.+) · 复盘日期 (\S+)$/, (m, n, d) => n + ' · review date ' + d],
+  [/^· (.+) · 每 (\d+) 周 · 上次 (\S+) · (\S+) 分（已 (\d+) 天）$/, (m, s, w, d, t, days) => '· ' + s + ' · every ' + w + ' weeks · last ' + d + ' · ' + t + ' pts (' + days + ' days ago)'],
+  [/^· (.+) · 每 (\d+) 周 · 尚未测过$/, (m, s, w) => '· ' + s + ' · every ' + w + ' weeks · not yet measured'],
+  [/^将移动：咨询记录 (\d+) 条 · 日程 (\d+) 条 · 收费 (\d+) 条 · 量表 (\d+) 条 · 风险评估 (\d+) 条 · 表单 (\d+) 份 · 文件 (\d+) 个$/, (m, a, b, c, d, e, f, g) => 'Will move: ' + a + ' sessions · ' + b + ' appointments · ' + c + ' charges · ' + d + ' measures · ' + e + ' risk assessments · ' + f + ' forms · ' + g + ' files']
+);
+
+</script>
 </body>
 </html>

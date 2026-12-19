@@ -1370,6 +1370,49 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.19.0 smooth fold transition is in place', (w.eval(`[...document.querySelectorAll('style')].map(x => x.textContent).join(' ')`)).includes('v319') === false && (w.eval(`document.getElementById('v319css').textContent`)).includes('transition:width .25s ease'));
   } catch (e) { console.error('V319 TEST ERROR', e); check('V3.19.0 block completed without exception', false); }
 
+
+  // ===== V3.20.0 perf + merge + plan-review reminders + retest plans + finance CSV =====
+  try {
+    w.eval(`db.clients.push({id:'v320c1',name:'分页测试',status:'进行中',dob:'',gender:'',contact:'',start:'2026-01-01',tags:[],goals:'',context:'',createdAt:'',updatedAt:''}); for(let i=0;i<80;i++) db.sessions.push({id:'v320s'+i,clientId:'v320c1',date:'2026-11-'+String(1+(i%28)).padStart(2,'0'),duration:'50',focus:'分页主题'+i,updatedAt:''}); save()`);
+    await flush();
+    w.eval(`showView('sessions')`); await flush();
+    const rows1 = w.eval(`document.querySelectorAll('#sessionsTable table tr').length`);
+    check('V3.20.0 sessions list is paginated at 60 rows', rows1 === 61);
+    check('V3.20.0 sessions footer shows the counts line', w.eval(`document.getElementById('sessionsTable').textContent`).includes('已显示 60 条'));
+    w.eval(`sessMore320(true)`);
+    check('V3.20.0 show-all expands the sessions list', w.eval(`document.querySelectorAll('#sessionsTable table tr').length`) > 61);
+    w.eval(`showView('clients')`); await flush();
+    check('V3.20.0 client list count uses the pre-aggregated map', w.eval(`(()=>{const r=[...document.querySelectorAll('#clientsTable tr')].find(tr=>tr.textContent.includes('分页测试'));return r?r.children[5].textContent:null})()`) === '80');
+    w.eval(`window.__pwCount320=0; window.__origSet320=window.desktopDB.setState; window.desktopDB.setState=async j=>{window.__pwCount320++; return window.__origSet320(j)}`);
+    await w.eval(`(async()=>{ await Promise.all([persistWorkspace(),persistWorkspace(),persistWorkspace()]); })()`);
+    check('V3.20.0 rapid saves coalesce into at most two writes', w.eval(`window.__pwCount320`) <= 2);
+    w.eval(`window.desktopDB.setState=window.__origSet320`);
+    w.eval(`db.clients.push({id:'v320c2',name:'复盘测试',status:'进行中',dob:'',gender:'',contact:'',start:'2026-01-01',tags:[],goals:'',context:'',plan:{reviewDate:'2020-01-01'},createdAt:'',updatedAt:''}); save()`);
+    await flush();
+    check('V3.20.0 overdue plan review lands in pending items', w.eval(`pendingItems().some(i=>i.tag==='方案复盘'&&i.text.includes('复盘测试'))`));
+    w.eval(`db.clients.push({id:'v320c3',name:'复测计划测试',status:'进行中',dob:'',gender:'',contact:'',start:'2026-01-01',tags:[],goals:'',context:'',measurePlan:{scale:'PHQ-9',weeks:4},createdAt:'',updatedAt:''}); db.assessments.push({id:'v320a1',clientId:'v320c3',scale:'PHQ-9',date:'2026-10-01',total:10,severity:'',answers:[],flag:false,updatedAt:''}); save()`);
+    await flush();
+    w.eval(`showView('dashboard')`); await flush();
+    check('V3.20.0 retest-plan card shows the due client', w.eval(`(()=>{const c=document.getElementById('measurePlanCard');return !!c&&c.style.display==='block'&&c.textContent.includes('复测计划测试')})()`));
+    check('V3.20.0 planned client is not duplicated in the blanket retest card', !w.eval(`(document.getElementById('retestCard')||{innerHTML:''}).innerHTML.includes('复测计划测试')`));
+    w.eval(`viewClient('v320c3')`); await flush();
+    check('V3.20.0 chart gains merge + retest-plan buttons', !!w.eval(`document.getElementById('mergeBtn320')`) && !!w.eval(`document.getElementById('mpBtn320')`));
+    check('V3.20.0 chart shows the current retest plan line', (w.eval(`(document.getElementById('mpLine320')||{textContent:''}).textContent`)).includes('复测计划：PHQ-9 · 每 4 周'));
+    w.eval(`openMeasurePlan('v320c1'); document.getElementById('mpEnabled').checked=true; document.getElementById('mpScale').value='GAD-7'; document.getElementById('mpWeeks').value='6'; saveMeasurePlan()`);
+    await flush();
+    check('V3.20.0 retest plan saves onto the client', w.eval(`(()=>{const c=db.clients.find(x=>x.id==='v320c1');return !!c.measurePlan&&c.measurePlan.scale==='GAD-7'&&c.measurePlan.weeks===6})()`));
+    w.eval(`db.clients.push({id:'v320dup',name:'复盘测试（重）',status:'进行中',dob:'',gender:'',contact:'',start:'2026-02-01',tags:[],goals:'',context:'',documents:[{id:'d1',name:'同意书',date:'2026-01-01',status:'已签署'}],createdAt:'',updatedAt:''}); db.sessions.push({id:'v320ds',clientId:'v320dup',date:'2026-11-01',duration:'50',focus:'重复档案记录',updatedAt:''}); db.finance.push({id:'v320df',clientId:'v320dup',date:'2026-11-01',type:'个体咨询',amount:'400',received:'400',status:'已结清',updatedAt:''}); save()`);
+    await flush();
+    w.eval(`openMergeDialog('v320c2'); document.getElementById('mgDupId').value='v320dup'; updateMergePreview320()`);
+    check('V3.20.0 merge preview counts the records to move', w.eval(`document.getElementById('mgPreview').textContent`).includes('咨询记录 1 条'));
+    w.eval(`doMergeClients()`); await flush();
+    check('V3.20.0 merge moves sessions + finance to the kept chart', w.eval(`db.sessions.find(s=>s.id==='v320ds').clientId==='v320c2'&&db.finance.find(f=>f.id==='v320df').clientId==='v320c2'`));
+    check('V3.20.0 merged chart leaves the list and lands in trash with its documents kept', w.eval(`!db.clients.some(c=>c.id==='v320dup')&&db.trash.some(t=>t.item&&t.item.id==='v320dup')&&db.clients.find(c=>c.id==='v320c2').documents.length===1`));
+    const fcsv = w.eval(`financeCsvText320()`);
+    check('V3.20.0 finance CSV has the header and the merged row', fcsv.startsWith('"日期","来访者"') && fcsv.includes('复盘测试') && fcsv.includes('"400"'));
+    check('V3.20.0 finance view has the CSV export button', !!w.eval(`document.getElementById('finCsvBtn320')`));
+  } catch (e) { console.error('V320 TEST ERROR', e); check('V3.20.0 block completed without exception', false); }
+
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
