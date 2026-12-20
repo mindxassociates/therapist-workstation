@@ -1199,7 +1199,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.14.0 nav icons decorated', w.eval(`document.querySelectorAll('nav button[data-view] .nav-ico svg').length`) >= 20 && !!w.eval(`document.querySelector('nav button[data-view="calendar"] .nav-txt')`));
     check('V3.14.0 nav section renamed to 记录', w.eval(`[...document.querySelectorAll('.nav-parent span')].some(x=>x.textContent.trim()==='记录')`));
     check('V3.14.0 nav buttons draggable', w.eval(`document.querySelector('nav>button[data-view=clients], nav > button[data-view="clients"]') !== null && [...document.querySelectorAll('[data-pdrag]')].length >= 10`));
-    check('V3.14.0 module manager built', !!w.eval(`document.getElementById('moduleMgr')`) && w.eval(`document.querySelectorAll('#modRows .mod-row').length`) >= 20);
+    check('V3.14.0 module manager built', !!w.eval(`document.getElementById('moduleMgr')`) && w.eval(`document.querySelectorAll('#modRows .mod-row').length`) === 19); // 19 since V3.24/V3.25 nav simplification (goals merged; datacenter/security/privacy moved into Settings)
     // hide a module
     w.eval(`(()=>{const c=document.querySelector('[data-mod-vis="waitlist"]');c.checked=false;c.onchange()})()`);
     check('V3.14.0 hiding module hides nav button', w.eval(`document.querySelector('nav>button[data-view="waitlist"], .nav-children button[data-view="waitlist"]').style.display`) === 'none');
@@ -1516,6 +1516,21 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.24 chart new-goal opens task dialog preset', w.eval(`document.getElementById('tClient').value === 'tz1' && document.getElementById('tCategory').value === '咨询目标'`));
     w.eval(`taskDialog.close()`);
   } catch (e) { console.error('V324 TEST ERROR', e); check('V3.24 block completed without exception', false); }
+
+  /* ---------- V3.25.0: admin pages folded into Settings ---------- */
+  try {
+    check('V3.25 sidebar no longer lists datacenter/security/privacy', w.eval(`!['datacenter','security','privacy'].some(v => [...document.querySelectorAll('nav button')].some(b => b.dataset && b.dataset.view === v))`));
+    w.eval(`showView('settings')`);
+    check('V3.25 settings hub card injected once', w.eval(`document.querySelectorAll('#adminHub325').length === 1`));
+    w.eval(`setSettingsTab('notify')`);
+    check('V3.25 hub card follows the general tab (hidden on notify)', w.eval(`document.getElementById('adminHub325').style.display === 'none'`));
+    w.eval(`setSettingsTab('general')`);
+    check('V3.25 hub card back on general tab', w.eval(`document.getElementById('adminHub325').style.display !== 'none'`));
+    w.eval(`document.querySelector('#adminHub325 button').click()`);
+    check('V3.25 hub button opens the data center', w.eval(`document.getElementById('datacenter').classList.contains('active')`));
+    w.eval(`showView('security')`);
+    check('V3.25 security view still reachable directly', w.eval(`document.getElementById('security').classList.contains('active')`));
+  } catch (e) { console.error('V325 TEST ERROR', e); check('V3.25 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

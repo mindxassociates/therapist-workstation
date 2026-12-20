@@ -417,12 +417,12 @@ tbody tr{transition:background .12s ease}
 <div class="nav-section" data-nav-section="system">
 <button type="button" class="nav-parent" onclick="toggleNavSection('system')"><span>系统设置</span><span class="nav-chevron">⌄</span></button>
 <div class="nav-children">
-<button data-view="datacenter">数据中心</button>
-<button data-view="security">安全与审计</button>
+
+
 <button data-view="settings">个性化设置</button>
-<button data-view="privacy">隐私与合规</button>
+
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.24.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.25.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -3633,6 +3633,42 @@ if (window.__I18N_EN__){
   Object.assign(window.__I18N_EN__, {
     '课后练习': 'Homework', '目标 / 待办': 'Goals / to-dos'
   });
+}
+
+</script>
+<script>
+/* ===== V3.25.0 精简：数据中心 / 安全与审计 / 隐私与合规收进设置「通用」页 ===== */
+function ensureAdminHub325(){
+  const sec = document.getElementById('settings');
+  if (!sec || document.getElementById('adminHub325')) return;
+  const tabs = document.getElementById('settingsTabs');
+  if (!tabs) return;
+  const card = document.createElement('div');
+  card.className = 'card'; card.id = 'adminHub325'; card.dataset.stab = 'general';
+  card.innerHTML = '<h3>数据与安全</h3>'
+    + '<div class="row" style="flex-wrap:wrap;gap:8px">'
+    + '<button class="secondary" onclick="showView(\'datacenter\')">数据中心</button>'
+    + '<button class="secondary" onclick="showView(\'security\')">安全与审计</button>'
+    + '<button class="secondary" onclick="showView(\'privacy\')">隐私与合规</button>'
+    + '</div>'
+    + '<p class="muted">数据中心：回收站、数据统计、备份导出与执业结算。安全与审计：当前用户与审计日志。隐私与合规：数据处理说明与模板。这三页已从侧边栏收起，统一从这里进入。</p>';
+  tabs.insertAdjacentElement('afterend', card);
+}
+const _showView325 = showView;
+showView = function(v){
+  const r = _showView325(v);
+  if (v === 'settings') ensureAdminHub325();
+  return r;
+};
+/* i18n */
+if (window.__I18N_EN__){
+  Object.assign(window.__I18N_EN__, {
+    '数据与安全': 'Data & security',
+    '数据中心：回收站、数据统计、备份导出与执业结算。安全与审计：当前用户与审计日志。隐私与合规：数据处理说明与模板。这三页已从侧边栏收起，统一从这里进入。': 'Data Center: trash, statistics, backup/export and settlement. Security & Audit: current user and the audit log. Privacy & Compliance: data-handling notes and templates. These three pages have moved here from the sidebar.'
+  });
+}
+if (typeof I18N_PATTERNS !== 'undefined'){
+  I18N_PATTERNS.push([/^数据中心：回收站、数据统计、备份导出与执业结算。安全与审计：当前用户与审计日志。隐私与合规：数据处理说明与模板。这三页已从侧边栏收起，统一从这里进入。$/, () => 'Data Center: trash, statistics, backup/export and settlement. Security & Audit: current user and the audit log. Privacy & Compliance: data-handling notes and templates. These three pages have moved here from the sidebar.']);
 }
 
 </script>
