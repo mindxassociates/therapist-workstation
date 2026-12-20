@@ -1296,7 +1296,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
   try {
     await flush();
     let st = savedState();
-    check('V3.17.0 template library has 20 builtins', st.templates.length === 20);
+    check('V3.17.0 template library has 23 builtins (20 + 3 EN added in V3.22)', st.templates.length === 23);
     check('V3.17.0 new templates seeded', ['伴侣咨询初始评估', '家庭咨询初始评估', '教练会谈记录', 'C-SSRS 自杀风险筛查', '教练会前反思'].every(n => st.templates.some(t => t.name === n)));
     const ini = st.templates.find(t => t.name === '首次咨询 / 初始评估');
     check('V3.17.0 initial evaluation upgraded (MSE + risk + goals)', ini && ini.work.includes('精神状态检查') && ini.plan.includes('自杀意念') && ini.plan.includes('治疗目标'));
@@ -1441,6 +1441,47 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     await flush();
     check('V3.20.1 overlap saves after confirmation', w.eval(`db.events.length`) === evBefore + 1);
   } catch (e) { console.error('V321 TEST ERROR', e); check('V3.20.1 block completed without exception', false); }
+
+  /* ---------- V3.22.0: dual timezone / authorization / exports / crisis / EN templates ---------- */
+  try {
+    w.eval(`(() => {
+      db.clients.push({ id: 'tz1', name: '时区测试', status: '进行中', dob: '1990-01-01', gender: '女', contact: '', start: '2026-01-05', caseType: '个人', tags: '', clientTz: 'America/New_York', auth: { source: 'CuraLinc EAP', total: 8, start: '2026-01-01', end: '2027-03-31' } });
+      db.sessions.push(
+        { id: 'sa1', clientId: 'tz1', date: '2026-06-01', minutes: 50, focus: 'x', signed: true },
+        { id: 'sa2', clientId: 'tz1', date: '2026-06-08', minutes: 50, focus: 'x', signed: true },
+        { id: 'sa3', clientId: 'tz1', date: '2026-06-15', minutes: 50, focus: 'x', signed: false },
+        { id: 'sa4', clientId: 'tz1', date: '2026-06-22', minutes: 50, focus: 'x', signed: false, autoDraft: true },
+        { id: 'sa5', clientId: 'tz1', date: '2025-06-01', minutes: 50, focus: 'x', signed: true }
+      );
+      save();
+    })()`);
+    check('V3.22 auth used counts in-range non-draft sessions (3)', w.eval(`authUsed322(db.clients.find(c => c.id === 'tz1'))`) === 3);
+    check('V3.22 auth line shows used/total/left', w.eval(`authLine322(db.clients.find(c => c.id === 'tz1')).includes('已用 3 / 8 次，剩余 5 次')`));
+    check('V3.22 dual time winter (EST)', w.eval(`dualTime322({ clientId: 'tz1', date: '2026-12-19', time: '22:00', timezone: 'Asia/Shanghai' })`) === '对方 12-19 09:00');
+    check('V3.22 dual time summer (EDT, DST-aware)', w.eval(`dualTime322({ clientId: 'tz1', date: '2026-07-15', time: '22:00', timezone: 'Asia/Shanghai' })`) === '对方 07-15 10:00');
+    check('V3.22 dual time compact same-day', w.eval(`dualTime322({ clientId: 'tz1', date: '2026-12-19', time: '22:00', timezone: 'Asia/Shanghai' }, true)`) === '对方 09:00');
+    check('V3.22 dual time empty when no client tz', w.eval(`dualTime322({ clientId: 'sa-none', date: '2026-12-19', time: '22:00', timezone: 'Asia/Shanghai' })`) === '');
+    w.eval(`(() => { const c = db.clients.find(x => x.id === 'tz1'); c.auth.total = 4; save(); })()`);
+    check('V3.22 pendingItems flags authorization nearly used', w.eval(`pendingItems().some(i => i.tag === '授权将用完')`));
+    w.eval(`viewClient('tz1')`);
+    check('V3.22 chart shows cross-border & authorization card', w.eval(`(() => { const b = document.getElementById('cxInfo322'); return !!b && b.textContent.includes('美国东部（纽约）') && b.textContent.includes('CuraLinc EAP'); })()`));
+    check('V3.22 client dialog tz select holds client value', w.eval(`(() => { openClient('tz1'); const v = document.getElementById('cTz322').value; clientDialog.close(); return v === 'America/New_York'; })()`));
+    w.eval(`renderAll()`);
+    check('V3.22 English SOAP/DAP/BIRP templates seeded', w.eval(`['SOAP Note (English)', 'DAP Note (English)', 'BIRP Note (English)'].every(n => db.templates.some(t => t.name === n))`));
+    check('V3.22 US safety plan form seeded', w.eval(`db.forms.some(f => f.name === '安全计划（美国版 Safety Plan）' && f.richText.includes('988'))`));
+    w.eval(`showView('assessments')`);
+    check('V3.22 US crisis card on assessments view', w.eval(`(() => { const b = document.getElementById('usCrisis322'); return !!b && b.textContent.includes('988'); })()`));
+    w.eval(`showView('datacenter')`);
+    check('V3.22 datacenter tools card injected', w.eval(`!!document.getElementById('dcTools322')`));
+    const expectedRows = w.eval(`(() => { const ym = '2026-06'; let n = 0; db.sessions.forEach(s => { if (s.date && s.date.slice(0, 7) === ym && !(s.autoDraft && !s.signed)) n++; }); db.events.forEach(e => { if (e.date && e.date.slice(0, 7) === ym && e.clientId && ['爽约', '迟到取消'].includes(e.status)) n++; }); return n; })()`);
+    w.eval(`(() => { URL.createObjectURL = () => 'blob:mock'; URL.revokeObjectURL = () => {}; document.getElementById('settleMonth322').value = '2026-06'; exportSettle322(); })()`);
+    await flush();
+    check('V3.22 settlement export reports the true row count', w.eval(`document.getElementById('toastBox').textContent.includes('已导出 ${expectedRows} 条执业记录')`));
+    w.eval(`(() => { document.getElementById('packFrom322').value = '2026-06-01'; document.getElementById('packTo322').value = '2026-06-30'; exportPack322(); })()`);
+    await flush();
+    check('V3.22 record package export reports clients', w.eval(`document.getElementById('toastBox').textContent.includes('记录包')`));
+    check('V3.22 EN auth line translates', w.eval(`(() => { setUiLang('en'); const t = trStr('CuraLinc EAP：已用 3 / 8 次，剩余 5 次（至 2027-03-31）'); setUiLang('zh'); return t.includes('3 of 8 used'); })()`));
+  } catch (e) { console.error('V322 TEST ERROR', e); check('V3.22 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

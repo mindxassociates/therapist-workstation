@@ -14,9 +14,9 @@
 body{margin:0;font-family:"PingFang SC","Microsoft YaHei",Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);letter-spacing:.01em}
 body.dark{--nav:#0b151c;--nav2:#12242e;--ink:#e7eef2;--muted:#9aa9b3;--line:#2b3c46;--bg:#0f171d;--card:#172229;--accent:#93bccd;--accent2:#203b47;--soft:#202d35;--shadow:0 12px 32px rgba(0,0,0,.18)}
 body.compact .card{padding:12px 14px}body.compact .view{gap:10px}body.compact button{padding:6px 10px}body.compact .item{padding:7px 0}body.compact input,body.compact select,body.compact textarea{padding:7px 9px}
-header.hdr-solid{background-image:linear-gradient(125deg,#24414e,#4a778b)}
+header.hdr-solid{background:#4a778b}
 header.hdr-light{background:#ffffff;color:var(--ink);border-bottom:1px solid var(--line)}header.hdr-light small,header.hdr-light .privacy-strip,header.hdr-light #saveStatus{color:var(--muted)}
-header{height:68px;background-image:radial-gradient(620px 220px at 88% -50%,rgba(255,255,255,.20),transparent 60%),radial-gradient(520px 200px at 8% 130%,rgba(126,184,199,.28),transparent 62%),linear-gradient(125deg,#132228 0%,#24414e 42%,#355564 74%,#4a778b 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(255,255,255,.08)}
+header{height:68px;background:#4a778b;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(255,255,255,.08)}
 header h1{margin:0;font-size:18px;font-weight:750;letter-spacing:.03em}header small{display:block;margin-top:2px;opacity:.62;font-size:11px}#saveStatus{font-size:12px;opacity:.72}
 .shell{display:block;min-height:calc(100vh - 68px);width:100%}
 nav{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:fixed;left:0;top:68px;bottom:0;height:auto;overflow-y:auto;overflow-x:hidden;width:238px;z-index:15}
@@ -297,10 +297,10 @@ body.nav-collapsed nav [data-tip]::after{display:none}
 #clientInfoPanel [data-tip]:hover::after,.chart-rail [data-tip]:hover::after{transform:translateY(0)}
 </style>
 <style id="v3132css">
-.lock-screen{background:linear-gradient(140deg,#0B3B38 0%,#10504A 42%,#2C5F74 78%,#4A778B 100%);padding:24px}
+.lock-screen{background:#4a778b;padding:24px}
 .lock-box{width:min(430px,100%);border-radius:24px;padding:36px 36px 30px;box-shadow:0 24px 60px rgba(4,24,22,.38);border:1px solid rgba(255,255,255,.3)}
 .lock-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:6px}
-.lock-mark{width:66px;height:66px;border-radius:18px;background:linear-gradient(140deg,#0E4A44,#4A778B);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(11,59,56,.35)}
+.lock-mark{width:66px;height:66px;border-radius:18px;background:#4a778b;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(11,59,56,.35)}
 .lock-name{font-size:16.5px;font-weight:700;letter-spacing:.02em}
 .lock-sub{font-size:12px;color:var(--muted);letter-spacing:.06em}
 .lock-box h2{font-size:21px;margin:12px 0 6px;text-align:center}
@@ -422,7 +422,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 <button data-view="privacy">隐私与合规</button>
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.21.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.22.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -3277,6 +3277,306 @@ saveEvent = function () {
 Object.assign(window.__I18N_EN__, {
   '待签名': 'To sign', '没有待签名的记录': 'No notes waiting to be signed', '草稿': 'Draft', '草稿 · 未签名': 'Draft · Unsigned', '打开': 'Open'
 });
+
+</script>
+<script>
+/* ===== V3.22.0 跨境执业协作包：双时区 / 授权次数 / 结算对账 / 美国危机资源 / 英文模板 / 记录包 ===== */
+function el322(id){ return document.getElementById(id); }
+let lastClient322 = '';
+const TZ322 = [['','与咨询师相同（中国）'],['America/New_York','美国东部（纽约）'],['America/Chicago','美国中部（芝加哥）'],['America/Denver','美国山地（丹佛）'],['America/Phoenix','美国亚利桑那'],['America/Los_Angeles','美国太平洋（洛杉矶）'],['America/Anchorage','美国阿拉斯加'],['Pacific/Honolulu','美国夏威夷'],['Asia/Shanghai','中国（北京）'],['Europe/London','英国（伦敦）'],['Australia/Sydney','澳大利亚（悉尼）']];
+function tzLabel322(v){ const f = TZ322.find(o => o[0] === v); return f ? f[1] : (v || '与咨询师相同（中国）'); }
+function tzOffsetMs322(tz, utcMs){
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date(utcMs));
+  const o = {}; parts.forEach(p => { o[p.type] = p.value; });
+  return Date.UTC(+o.year, +o.month - 1, +o.day, +(o.hour % 24), +o.minute, +o.second) - utcMs;
+}
+function zonedToUtc322(dateStr, timeStr, tz){
+  const dp = (dateStr || '').split('-').map(Number), tp = (timeStr || '00:00').split(':').map(Number);
+  if (dp.length < 3 || !dp[0]) return NaN;
+  let guess = Date.UTC(dp[0], dp[1] - 1, dp[2], tp[0] || 0, tp[1] || 0);
+  const off = tzOffsetMs322(tz, guess); let utc = guess - off;
+  const off2 = tzOffsetMs322(tz, utc); if (off2 !== off) utc = guess - off2;
+  return utc;
+}
+function fmtTz322(utcMs, tz){
+  const md = new Intl.DateTimeFormat('zh-CN', { timeZone: tz, month: '2-digit', day: '2-digit' }).format(new Date(utcMs));
+  const hm = new Intl.DateTimeFormat('zh-CN', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(utcMs));
+  return { md, hm };
+}
+function dualTime322(e, compact){
+  const c = e.clientId ? db.clients.find(x => x.id === e.clientId) : null;
+  if (!c || !c.clientTz || !e.time) return '';
+  const src = e.timezone || 'Asia/Shanghai';
+  if (c.clientTz === src) return '';
+  const utc = zonedToUtc322(e.date, e.time, src); if (isNaN(utc)) return '';
+  const f = fmtTz322(utc, c.clientTz);
+  const mdNorm = f.md.replace('/', '-');
+  const evMd = (e.date || '').slice(5);
+  if (compact && mdNorm === evMd) return '对方 ' + f.hm;
+  return '对方 ' + mdNorm + ' ' + f.hm;
+}
+/* 来访者档案对话框：时区选择 */
+(function(){
+  const anchor = document.getElementById('cCaseType'); if (!anchor) return;
+  const row = anchor.closest('.two'); if (!row) return;
+  const d = document.createElement('div'); d.className = 'two';
+  d.innerHTML = '<div><label>来访者时区</label><select id="cTz322">' + TZ322.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select></div><div><label>说明</label><div class="muted" style="padding-top:8px">用于在日程与档案中同时显示对方当地时间</div></div>';
+  row.after(d);
+})();
+const _openClient322 = openClient;
+openClient = function(id){ const r = _openClient322(id); const sel = el322('cTz322'); if (sel){ const c = db.clients.find(x => x.id === el322('cId').value); sel.value = c ? (c.clientTz || '') : ''; } return r; };
+const _saveClient322 = saveClient;
+saveClient = function(){
+  const nm = el322('cName').value.trim(); const r = _saveClient322();
+  const sel = el322('cTz322'); if (!sel) return r;
+  let c = db.clients.find(x => x.id === el322('cId').value);
+  if (!c && nm){ const cands = db.clients.filter(x => x.name === nm); c = cands[cands.length - 1]; }
+  if (c && (c.clientTz || '') !== sel.value){ c.clientTz = sel.value; save(); }
+  return r;
+};
+/* 授权次数 */
+function authUsed322(c){
+  if (!c.auth) return 0;
+  return db.sessions.filter(s => s.clientId === c.id && !(s.autoDraft && !s.signed) && (!c.auth.start || (s.date || '') >= c.auth.start) && (!c.auth.end || (s.date || '') <= c.auth.end)).length;
+}
+function authLine322(c){
+  if (!c.auth || !c.auth.total) return '未设置授权';
+  const used = authUsed322(c), left = c.auth.total - used;
+  return (c.auth.source || '授权') + '：已用 ' + used + ' / ' + c.auth.total + ' 次，剩余 ' + left + ' 次' + (c.auth.end ? '（至 ' + c.auth.end + '）' : '');
+}
+function authDialog322(){
+  const c = db.clients.find(x => x.id === lastClient322); if (!c) return;
+  let dlg = el322('authDialog322');
+  if (!dlg){
+    dlg = document.createElement('dialog'); dlg.id = 'authDialog322';
+    dlg.innerHTML = '<div class="dialog-inner"><h3>设置授权</h3>'
+      + '<div><label>授权来源</label><input id="aSrc322" placeholder="如 EAP 机构或保险名称"></div>'
+      + '<div class="two"><div><label>授权总次数</label><input id="aTot322" type="number" min="0" step="1"></div><div><label>授权结束</label><input id="aEnd322" class="date-cn" placeholder="YYYY-MM-DD"></div></div>'
+      + '<div><label>授权开始</label><input id="aStart322" class="date-cn" placeholder="YYYY-MM-DD"></div>'
+      + '<div class="between" style="margin-top:14px"><button class="secondary" onclick="authClear322()">清除授权</button><span><button class="secondary" onclick="document.getElementById(\'authDialog322\').close()">取消</button> <button class="primary" onclick="authSave322()">保存</button></span></div></div>';
+    document.body.appendChild(dlg); setupDateInputs();
+  }
+  el322('aSrc322').value = c.auth ? (c.auth.source || '') : '';
+  el322('aTot322').value = c.auth ? (c.auth.total || '') : '';
+  el322('aStart322').value = c.auth ? (c.auth.start || '') : '';
+  el322('aEnd322').value = c.auth ? (c.auth.end || '') : '';
+  dlg.showModal();
+}
+function authSave322(){
+  const c = db.clients.find(x => x.id === lastClient322); if (!c) return;
+  const total = parseInt(el322('aTot322').value, 10);
+  if (!total || total <= 0){ c.auth = null; }
+  else c.auth = { source: el322('aSrc322').value.trim(), total, start: el322('aStart322').value.trim(), end: el322('aEnd322').value.trim() };
+  save(); el322('authDialog322').close(); toast('授权已保存'); viewClient(c.id);
+}
+function authClear322(){
+  const c = db.clients.find(x => x.id === lastClient322); if (!c) return;
+  c.auth = null; save(); el322('authDialog322').close(); toast('授权已保存'); viewClient(c.id);
+}
+/* 档案页：跨境与授权信息卡 */
+function injectChartInfo322(){
+  const c = db.clients.find(x => x.id === lastClient322); if (!c) return;
+  const heads = [...document.querySelectorAll('#clientDetail h3')];
+  const h = heads.find(x => x.textContent.trim() === '量表评估' || x.textContent.trim() === 'Assessments');
+  if (!h) return;
+  const card = h.closest('.card'); if (!card) return;
+  let box = el322('cxInfo322');
+  if (!box){ box = document.createElement('div'); box.className = 'card'; box.id = 'cxInfo322'; card.before(box); }
+  const tz = c.clientTz || '';
+  let nowLine = '';
+  if (tz && tz !== 'Asia/Shanghai'){ const f = fmtTz322(Date.now(), tz); nowLine = ' · 对方现在 ' + f.md.replace('/', '-') + ' ' + f.hm; }
+  box.innerHTML = '<h3>跨境与授权</h3>'
+    + '<div class="between"><span>来访者时区：<b>' + esc(tzLabel322(tz)) + '</b>' + nowLine + '</span></div>'
+    + '<div class="between" style="margin-top:8px"><span>授权情况：' + esc(authLine322(c)) + '</span><button class="secondary" onclick="authDialog322()">设置授权</button></div>';
+}
+const _viewClient322 = viewClient;
+viewClient = function(id){ lastClient322 = id; const r = _viewClient322(id); injectChartInfo322(); return r; };
+/* 今日页提醒：授权将用完 / 已用完 */
+const _pendingItems322 = pendingItems;
+pendingItems = function(){
+  const arr = _pendingItems322();
+  db.clients.forEach(c => {
+    if (!c.auth || !c.auth.total || c.status === '已归档') return;
+    const left = c.auth.total - authUsed322(c);
+    if (left <= 0) arr.push({ tag: '授权已用完', text: c.name + ' 的' + (c.auth.source || '授权') + '次数已用完，请联系执业方确认后续授权', btn: '查看档案', act: "viewClient('" + c.id + "')" });
+    else if (left <= 2) arr.push({ tag: '授权将用完', text: c.name + ' 的' + (c.auth.source || '授权') + '仅剩 ' + left + ' 次', btn: '查看档案', act: "viewClient('" + c.id + "')" });
+  });
+  return arr;
+};
+/* 日历：对方时间小字 */
+const _renderCalendar322 = renderCalendar;
+renderCalendar = function(){
+  const r = _renderCalendar322();
+  document.querySelectorAll('#calendar .event').forEach(ev => {
+    if (ev.dataset.dual322) return; ev.dataset.dual322 = '1';
+    const m = (ev.getAttribute('ondragstart') || '').match(/'([^']+)'/); if (!m) return;
+    const e = db.events.find(x => x.id === m[1]); if (!e) return;
+    const d = dualTime322(e, true); if (!d) return;
+    const s = document.createElement('div'); s.style.cssText = 'font-size:9px;opacity:.85'; s.textContent = d; ev.appendChild(s);
+  });
+  return r;
+};
+/* 会谈准备单：时间换算行 */
+const _prepHtmlFor322 = prepHtmlV312;
+prepHtmlV312 = function(cid){
+  let html = _prepHtmlFor322(cid);
+  const pd = prepDataV312(cid); const e = pd && pd.next;
+  if (e){ const d = dualTime322(e); if (d) html += '<p><b>时间换算</b>：' + e.date + ' ' + (e.time || '') + '（北京时间）· ' + d + '</p>'; }
+  return html;
+};
+/* 日程对话框：打开时的时间换算提示 */
+const _openEvent322 = openEvent;
+openEvent = function(id){
+  const r = _openEvent322.apply(null, arguments);
+  const old = el322('evDual322'); if (old) old.remove();
+  const e = db.events.find(x => x.id === id); if (!e) return r;
+  const d = dualTime322(e); if (!d) return r;
+  const t = el322('eTime'); if (!t) return r;
+  const row = t.closest('.two') || t.parentElement;
+  const hint = document.createElement('div'); hint.id = 'evDual322'; hint.className = 'muted'; hint.style.cssText = 'margin:4px 0 8px';
+  hint.textContent = '时间换算：' + e.date + ' ' + (e.time || '') + '（北京时间）· ' + d;
+  row.after(hint);
+  return r;
+};
+
+/* 数据中心：执业结算清单 + 记录包批量导出 */
+function csvEsc322(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v; }
+function settleLabel322(c){ if (!c) return '—'; return el322('settleAnon322') && el322('settleAnon322').checked ? (c.code || c.id.slice(0, 6)) : c.name; }
+function exportSettle322(){
+  const ym = (el322('settleMonth322').value || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(ym)) return alert('请填写月份，格式 YYYY-MM。');
+  const rows = [];
+  db.sessions.forEach(s => {
+    if (!s.date || s.date.slice(0, 7) !== ym) return;
+    if (s.autoDraft && !s.signed) return;
+    const c = db.clients.find(x => x.id === s.clientId);
+    rows.push([s.date, settleLabel322(c), '心理咨询', s.minutes || 50, s.signed ? '已完成' : '已完成（未签名）']);
+  });
+  db.events.forEach(e => {
+    if (!e.date || e.date.slice(0, 7) !== ym || !e.clientId) return;
+    if (!['爽约', '迟到取消'].includes(e.status)) return;
+    const c = db.clients.find(x => x.id === e.clientId);
+    let mins = '';
+    if (e.time && e.endTime){ const a = e.time.split(':').map(Number), b = e.endTime.split(':').map(Number); mins = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]); if (mins < 0) mins = ''; }
+    rows.push([e.date, settleLabel322(c), e.type || '心理咨询', mins, e.status]);
+  });
+  rows.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const csv = '\ufeff日期,来访者,类型,时长（分钟）,状态\n' + rows.map(r => r.map(csvEsc322).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = '执业结算清单-' + ym + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('已导出 ' + rows.length + ' 条执业记录');
+}
+function exportPack322(){
+  const from = el322('packFrom322').value.trim(), to = el322('packTo322').value.trim();
+  if (!from || !to) return alert('请选择起始与结束日期。');
+  const inR = d => d && d >= from && d <= to;
+  const targets = db.clients.filter(c => db.sessions.some(s => s.clientId === c.id && inR(s.date)));
+  if (!targets.length) return alert('所选时间段内没有咨询记录。');
+  const parts = ['<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>记录包 ' + from + ' 至 ' + to + '</title><style>body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1d2a30;line-height:1.65;padding:32px;max-width:860px;margin:0 auto}h1{font-size:22px}h2{font-size:17px;margin-top:26px;border-bottom:2px solid #4a778b;padding-bottom:4px}h3{font-size:14px;margin:16px 0 4px}.muted{color:#5f737c}.sess{border:1px solid #d9e2e6;border-radius:10px;padding:12px 16px;margin:10px 0}.client{page-break-before:always}.client:first-of-type{page-break-before:auto}pre{white-space:pre-wrap;font:inherit;margin:4px 0}@media print{body{padding:0}}</style></head><body>'];
+  parts.push('<h1>记录包</h1><p class="muted">' + from + ' 至 ' + to + ' · 共 ' + targets.length + ' 位来访者 · 导出于 ' + new Date().toLocaleString('zh-CN') + '</p>');
+  targets.forEach(c => {
+    parts.push('<section class="client"><h2>' + esc(c.name) + '</h2><p class="muted">状态：' + esc(c.status || '') + ' · 开始日期：' + esc(c.start || '') + (c.clientTz ? ' · 来访者时区：' + esc(tzLabel322(c.clientTz)) : '') + '<br>授权情况：' + esc(authLine322(c)) + '</p>');
+    const ss = db.sessions.filter(s => s.clientId === c.id && inR(s.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+    ss.forEach(s => {
+      parts.push('<div class="sess"><b>' + esc(s.date) + ' · ' + (s.minutes || 50) + ' 分钟 · ' + (s.signed ? '已签名' : '未签名') + '</b>');
+      [['本次主题', s.focus], ['上次回顾', s.updates], ['内容与干预', s.work], ['来访者回应', s.response], ['后续计划', s.plan], ['下次安排', s.next]].forEach(([k, v]) => { if (v) parts.push('<h3>' + k + '</h3><pre>' + esc(v) + '</pre>'); });
+      parts.push('</div>');
+    });
+    const as = (db.assessments || []).filter(a => a.clientId === c.id && inR(a.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+    if (as.length) parts.push('<h3>量表评估</h3><p>' + as.map(a => esc(a.date) + ' ' + esc(a.scale || '') + ' ' + (a.score != null ? a.score + ' 分' : '')).join('<br>') + '</p>');
+    parts.push('</section>');
+  });
+  parts.push('</body></html>');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([parts.join('')], { type: 'text/html;charset=utf-8' }));
+  a.download = '记录包-' + from + '-' + to + '.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('已导出 ' + targets.length + ' 位来访者的记录包');
+}
+function injectDc322(){
+  const sec = document.getElementById('datacenter'); if (!sec || el322('dcTools322')) return;
+  const ym = new Date().toISOString().slice(0, 7);
+  const card = document.createElement('div'); card.className = 'card'; card.id = 'dcTools322';
+  card.innerHTML = '<h3>执业结算清单</h3><p class="muted">与执业方结算核对用：按月导出已完成会谈与爽约 / 迟到取消日程。</p>'
+    + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label>月份 <input id="settleMonth322" value="' + ym + '" placeholder="YYYY-MM" style="width:110px"></label><label><input type="checkbox" id="settleAnon322"> 使用编号代替姓名</label><button class="primary" onclick="exportSettle322()">导出清单</button></div>'
+    + '<h3 style="margin-top:22px">记录包批量导出</h3><p class="muted">把所选时间段内有记录的来访者档案打包为一个可打印文件，交给执业方存档。</p>'
+    + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label>起始日期 <input id="packFrom322" class="date-cn" placeholder="YYYY-MM-DD" style="width:130px"></label><label>结束日期 <input id="packTo322" class="date-cn" placeholder="YYYY-MM-DD" style="width:130px"></label><button class="primary" onclick="exportPack322()">导出记录包</button></div>';
+  sec.appendChild(card); setupDateInputs();
+}
+/* 量表页：美国危机资源卡 */
+function injectCrisis322(){
+  const sec = document.getElementById('assessments'); if (!sec || el322('usCrisis322')) return;
+  const card = document.createElement('div'); card.className = 'card'; card.id = 'usCrisis322';
+  card.innerHTML = '<h3>美国危机资源</h3><p class="muted">来访者在美国时优先使用：</p>'
+    + '<p>988 Suicide & Crisis Lifeline: call or text <b>988</b> (24/7)<br>Emergency: <b>911</b><br>Crisis Text Line: text <b>HOME</b> to <b>741741</b></p>'
+    + '<p><button class="secondary" onclick="showView(\'forms\')">打开安全计划模板</button></p>';
+  sec.insertBefore(card, sec.children[1] || null);
+}
+const _renderAssessments322 = renderAssessments;
+renderAssessments = function(){ const r = _renderAssessments322(); injectCrisis322(); return r; };
+const _showView322 = showView;
+showView = function(v){ const r = _showView322(v); if (v === 'datacenter') injectDc322(); return r; };
+/* 内置内容：英文记录模板 + 美国版安全计划表单（首次运行时补入） */
+const SAFETY_PLAN_322 = '<h3>Safety Plan</h3><p>Client name: ____________ &nbsp; Date: ____________</p>'
+  + '<p><b>Step 1 · Warning signs</b> (thoughts, images, mood, situation, behavior) that a crisis may be developing:</p><p>________________________________________</p>'
+  + '<p><b>Step 2 · Internal coping strategies</b> — things I can do on my own, without contacting anyone:</p><p>________________________________________</p>'
+  + '<p><b>Step 3 · People and social settings</b> that provide distraction:</p><p>________________________________________</p>'
+  + '<p><b>Step 4 · People I can ask for help</b> during a crisis:</p><p>________________________________________</p>'
+  + '<p><b>Step 5 · Professionals and agencies I can contact:</b> 988 Suicide & Crisis Lifeline (call or text 988) · Emergency 911 · Crisis Text Line (text HOME to 741741) · Therapist: ____________</p>'
+  + '<p><b>Step 6 · Making the environment safe</b> (limiting access to lethal means):</p><p>________________________________________</p>'
+  + '<p><b>Step 7 · Reasons for living</b> — the things most important to me:</p><p>________________________________________</p>';
+let seeded322 = false;
+const _renderAll322 = renderAll;
+renderAll = function(){
+  const r = _renderAll322();
+  if (!seeded322 && db && db.templates && db.forms && db.forms.length){
+    seeded322 = true; let added = false;
+    const enTpl = [
+      { name: 'SOAP Note (English)', focus: 'S — Subjective:\n\nO — Objective:', work: 'A — Assessment:', plan: 'P — Plan:' },
+      { name: 'DAP Note (English)', focus: 'D — Data:', work: 'A — Assessment:', plan: 'P — Plan:' },
+      { name: 'BIRP Note (English)', focus: 'B — Behavior:', work: 'I — Intervention:', response: 'R — Response:', plan: 'P — Plan:' }
+    ];
+    enTpl.forEach(t => {
+      if (!db.templates.some(x => x.name === t.name)){ db.templates.push({ id: uid(), name: t.name, kind: '记录', focus: t.focus || '', updates: '', work: t.work || '', response: t.response || '', plan: t.plan || '', next: '' }); added = true; }
+    });
+    if (!db.forms.some(f => f.name === '安全计划（美国版 Safety Plan）')){
+      db.forms.push({ id: uid(), name: '安全计划（美国版 Safety Plan）', kind: '其他', richText: SAFETY_PLAN_322, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); added = true;
+    }
+    if (added) save();
+  }
+  return r;
+};
+/* i18n */
+if (window.__I18N_EN__){
+  Object.assign(window.__I18N_EN__, {
+    '跨境与授权': 'Cross-border & authorization', '来访者时区': 'Client time zone', '授权情况': 'Authorization', '未设置授权': 'Not set',
+    '设置授权': 'Set authorization', '授权已保存': 'Authorization saved', '授权来源': 'Authorization source', '授权总次数': 'Authorized sessions',
+    '授权开始': 'Authorization start', '授权结束': 'Authorization end', '清除授权': 'Clear authorization', '如 EAP 机构或保险名称': 'e.g. EAP provider or insurer',
+    '时间换算': 'Time conversion', '与咨询师相同（中国）': 'Same as counselor (China)', '美国东部（纽约）': 'US Eastern (New York)',
+    '美国中部（芝加哥）': 'US Central (Chicago)', '美国山地（丹佛）': 'US Mountain (Denver)', '美国亚利桑那': 'US Arizona',
+    '美国太平洋（洛杉矶）': 'US Pacific (Los Angeles)', '美国阿拉斯加': 'US Alaska', '美国夏威夷': 'US Hawaii',
+    '中国（北京）': 'China (Beijing)', '英国（伦敦）': 'UK (London)', '澳大利亚（悉尼）': 'Australia (Sydney)',
+    '用于在日程与档案中同时显示对方当地时间': "Shows the client's local time alongside yours in the schedule and chart",
+    '执业结算清单': 'Practice settlement list', '与执业方结算核对用：按月导出已完成会谈与爽约 / 迟到取消日程。': 'For reconciling with the practice payout: export completed sessions and no-show / late-cancel appointments by month.',
+    '月份': 'Month', '使用编号代替姓名': 'Use client code instead of name', '导出清单': 'Export list',
+    '记录包批量导出': 'Batch record package', '把所选时间段内有记录的来访者档案打包为一个可打印文件，交给执业方存档。': 'Packages charts with notes in the selected period into one printable file for the practice to file.',
+    '起始日期': 'Start date', '结束日期': 'End date', '导出记录包': 'Export package', '已完成（未签名）': 'Completed (unsigned)',
+    '说明': 'Note', '授权情况：未设置授权': 'Authorization: Not set', '来访者时区：': 'Client time zone: ', '安全计划（美国版 Safety Plan）': 'Safety Plan (US version)', '美国危机资源': 'US crisis resources', '来访者在美国时优先使用：': 'For clients located in the US:', '打开安全计划模板': 'Open the safety plan template'
+  });
+  if (typeof I18N_PATTERNS !== 'undefined') I18N_PATTERNS.push(
+    [/^授权情况：(.+)$/, (m, rest) => 'Authorization: ' + trStr(rest)],
+    [/^对方 (\d{2}-\d{2}) (\d{2}:\d{2})$/, (m, a, b) => 'Client ' + a + ' ' + b],
+    [/^对方 (\d{2}:\d{2})$/, (m, a) => 'Client ' + a],
+    [/^对方现在 (\d{2}-\d{2}) (\d{2}:\d{2})$/, (m, a, b) => 'client time now ' + a + ' ' + b],
+    [/^(.+)：已用 (\d+) \/ (\d+) 次，剩余 (\d+) 次（至 ([\d-]+)）$/, (m, s, u, t, l, e) => s + ': ' + u + ' of ' + t + ' used, ' + l + ' left (through ' + e + ')'],
+    [/^(.+)：已用 (\d+) \/ (\d+) 次，剩余 (\d+) 次$/, (m, s, u, t, l) => s + ': ' + u + ' of ' + t + ' used, ' + l + ' left'],
+    [/^已导出 (\d+) 条执业记录$/, (m, n) => 'Exported ' + n + ' practice records'],
+    [/^已导出 (\d+) 位来访者的记录包$/, (m, n) => 'Exported a record package for ' + n + ' clients'],
+    [/^时间换算：([\d-]+) (\d{2}:\d{2})（北京时间）· 对方 (\d{2}-\d{2}) (\d{2}:\d{2})$/, (m, d, t, md, hm) => 'Time: ' + d + ' ' + t + ' (Beijing) · client ' + md + ' ' + hm],
+    [/^(.+) 的(.+)次数已用完，请联系执业方确认后续授权$/, (m, n, s) => n + "'s " + s + ' authorization is used up — confirm further sessions with the practice'],
+    [/^(.+) 的(.+)仅剩 (\d+) 次$/, (m, n, s, l) => n + "'s " + s + ' authorization has only ' + l + ' session(s) left']
+  );
+}
 
 </script>
 </body>
