@@ -1493,6 +1493,30 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`(() => { db.settings.toolName = '执业笔记'; save(); })()`);
   } catch (e) { console.error('V323 TEST ERROR', e); check('V3.23 block completed without exception', false); }
 
+  /* ---------- V3.24.0: goals merged into task board ---------- */
+  try {
+    w.eval(`(() => {
+      db.goals.push(
+        { id: 'mg1', clientId: 'tz1', type: '咨询目标', title: '迁移目标一', details: 'd1', due: '2027-01-10', status: '进行中' },
+        { id: 'mg2', clientId: 'tz1', type: '课后练习', title: '迁移作业一', details: '', due: '', status: '已完成' },
+        { id: 'mg3', clientId: 'tz1', type: '待办事项', title: '迁移待办一', details: '', due: '', status: '待开始' }
+      );
+      migratedGoals324 = false; renderAll();
+    })()`);
+    check('V3.24 goals migrated into tasks with mapped categories', w.eval(`['咨询目标','课后练习','来访者跟进'].every(c => db.tasks.some(t => t.category === c && t.clientId === 'tz1'))`));
+    check('V3.24 migrated goal status mapped (done + in-progress)', w.eval(`db.tasks.some(t => t.title === '迁移作业一' && t.status === '已完成') && db.tasks.some(t => t.title === '迁移目标一' && t.status === '进行中')`));
+    check('V3.24 originals flagged, not duplicated on re-render', w.eval(`(() => { const n = db.tasks.filter(t => t.title === '迁移目标一').length; renderAll(); return n === 1 && db.tasks.filter(t => t.title === '迁移目标一').length === 1 && db.goals.find(g => g.id === 'mg1').migrated324 === true; })()`));
+    check('V3.24 goals nav entry removed', w.eval(`![...document.querySelectorAll('nav button')].some(b => b.dataset && b.dataset.view === 'goals')`));
+    w.eval(`showView('goals')`);
+    check('V3.24 showView(goals) redirects to task board', w.eval(`document.getElementById('tasks').classList.contains('active')`));
+    w.eval(`viewClient('tz1')`);
+    check('V3.24 chart goals card shows migrated task', w.eval(`document.getElementById('clientDetailBody').innerHTML.includes('迁移目标一')`));
+    check('V3.24 task dialog offers clinical categories', w.eval(`[...document.getElementById('tCategory').options].some(o => o.value === '咨询目标' || o.textContent === '咨询目标')`));
+    w.eval(`newGoalTask324('tz1')`);
+    check('V3.24 chart new-goal opens task dialog preset', w.eval(`document.getElementById('tClient').value === 'tz1' && document.getElementById('tCategory').value === '咨询目标'`));
+    w.eval(`taskDialog.close()`);
+  } catch (e) { console.error('V324 TEST ERROR', e); check('V3.24 block completed without exception', false); }
+
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
   process.exit(failed.length ? 1 : 0);
