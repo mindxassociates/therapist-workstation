@@ -206,6 +206,78 @@ body.nav-collapsed .brand-name{display:none}
 body.nav-collapsed #brandToggleSlot{margin-left:0}
 body.nav-collapsed .nav-developer{display:none}
 </style>
+<style id="v3210css">
+/* ===== V3.21.0 界面精修：现代感 / 自适应 / 微交互（纯样式，不改行为） ===== */
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--accent2);color:var(--ink)}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 38%,transparent);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 62%,transparent);border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+.stat,td,.pill,.tag,.daynum{font-variant-numeric:tabular-nums}
+/* 按钮反馈 */
+.primary:active{transform:scale(.98)}
+.secondary:hover{background:color-mix(in srgb,var(--soft) 45%,var(--accent2));transform:translateY(-1px)}
+.secondary:active{transform:scale(.98)}
+.danger{transition:.15s}
+.danger:hover{background:#f2d7d7}
+body.dark .danger:hover{background:#472a2a}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button:focus-visible{outline-offset:-2px}
+/* 输入 */
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--muted) 72%,transparent)}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+/* 对话框入场 */
+dialog{box-shadow:0 24px 70px rgba(10,25,35,.28),0 4px 18px rgba(10,25,35,.12)}
+dialog[open]{animation:dlgIn321 .24s cubic-bezier(.16,1,.3,1)}
+@keyframes dlgIn321{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* 视图切换 */
+.view{animation:fadeV321 .24s cubic-bezier(.16,1,.3,1)}
+@keyframes fadeV321{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* 页眉与导航 */
+header{box-shadow:0 10px 30px -18px rgba(10,25,35,.45)}
+nav button{position:relative}
+nav button.active{box-shadow:inset 3px 0 0 var(--accent)}
+body.nav-collapsed nav button.active{box-shadow:inset 0 0 0 1px var(--accent2)}
+/* 提示条与链接 */
+#toastBox{border-radius:12px;padding:12px 16px;box-shadow:0 16px 40px rgba(10,25,35,.28)}
+a.action{text-underline-offset:3px}
+/* 表格行过渡 */
+table tr{transition:background .12s ease}
+/* ===== 自适应 ===== */
+@media (max-width:1180px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:900px){
+ main{padding:24px 20px 44px}
+ .two{grid-template-columns:1fr}
+ h2{font-size:22px}
+ .stat{font-size:26px}
+ dialog .inner{padding:18px}
+ th,td{padding:10px 8px}
+ .client-sticky{top:72px;gap:10px}
+}
+@media (max-width:640px){
+ .grid{grid-template-columns:1fr}
+ main{padding:18px 14px 40px}
+ header{padding:0 16px}
+ header h1{font-size:16px}
+ .card{padding:16px;margin:12px 0}
+ .day{min-height:84px;padding:6px}
+ .calendar,.calendar-head{gap:4px}
+ .event{font-size:9px;padding:4px 5px}
+ dialog{width:calc(100% - 16px)}
+ #toastBox{right:12px;bottom:12px;left:12px;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+ .view,dialog[open]{animation:none}
+ nav button,.primary,.secondary,.danger{transition:none}
+}
+</style>
+
 <style id="v313css">
 .kb-focus{outline:2px solid var(--accent,#4a778b)!important;outline-offset:2px}
 .plan-changed{color:#b3261e;font-size:11px;margin-left:6px;font-weight:600}
@@ -350,7 +422,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 <button data-view="privacy">隐私与合规</button>
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.20.1</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.21.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
