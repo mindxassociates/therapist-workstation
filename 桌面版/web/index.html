@@ -422,7 +422,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">Desktop V3.25.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">桌面版 V3.26.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -548,7 +548,7 @@ tbody tr{transition:background .12s ease}
 <div class="card" data-stab="tele"><h3>远程咨询设置</h3><p class="muted">设置默认的远程咨询链接与补充说明；新建「视频」形式的日程时会自动带入，可在日程里再修改。</p><label>默认视频会议链接</label><input id="stTeleUrl" placeholder="https://…"><label>补充说明（随日程备注带入）</label><textarea id="stTeleText" rows="3" placeholder="例如：如需取消或改期，请至少提前 24 小时告知。"></textarea><button class="primary" type="button" onclick="savePracticeSettingsV310()">保存本页设置</button></div>
 <div class="card" data-stab="export"><h3>数据导出</h3><p class="muted">按来访者范围与内容生成导出：全部数据（记录文档 / 完整档案）、仅基本信息（人口学字段）。导出的文件包含敏感个人信息，请妥善保管。</p><button class="primary" type="button" onclick="openDataExport()">新建数据导出</button></div>
 <div class="card"><h3>侧边栏「常用」</h3><p class="muted">勾选的页面会出现在侧边栏顶部的「常用」区，一键直达。</p><div id="favChecks" class="checklist"></div></div>
-<div class="card"><h3>关于</h3><p><b>执业笔记</b></p><p class="muted">Desktop V3.4.0 · 本地加密数据存储</p><p>程序开发：<a class="action" onclick="openMindX()">Mind X社区 ↗</a></p></div>
+<div class="card"><h3>关于</h3><p><b>执业笔记</b></p><p class="muted">桌面版 · 本地加密数据存储</p><p>程序开发：<a class="action" onclick="openMindX()">Mind X社区 ↗</a></p></div>
 </section>
 
 <section id="security" class="view"><h2>安全与审计</h2><div class="two"><div class="card"><h3>当前用户</h3><p id="currentUserInfo" class="muted">—</p><p>审计日志用于记录登录、锁定以及工作台数据修改。普通界面不提供修改或删除审计日志的功能。</p><button class="secondary" onclick="verifyAuditLog()">校验审计日志完整性</button><span class="hint" data-hint="审计日志带哈希链：任何一条被改动，后续校验都会失败。普通界面无法修改或删除日志。">i</span><p id="auditVerifyResult" class="muted"></p></div><div class="card"><h3>自动锁定</h3><p class="muted">达到设定的无操作时间后，工作台会遮蔽全部来访者资料并要求重新登录。</p><p id="autoLockSummary"></p><button class="secondary" onclick="lockWorkspace()">立即锁定</button></div></div><div class="card" id="userManagementCard"><div class="between row"><div><h3>用户与权限</h3><div class="muted">管理员可以创建或停用用户。咨询师账户可使用工作台，但不能管理其他用户。</div></div><button class="secondary" onclick="renderUsers()">刷新</button></div><div id="usersTable"></div><div class="two" style="margin-top:14px"><div><label>用户名</label><input id="newAccountUsername"></div><div><label>显示姓名</label><input id="newAccountDisplayName"></div><div><label>角色</label><select id="newAccountRole"><option>咨询师</option><option>管理员</option></select></div><div><label>初始密码</label><input id="newAccountPassword" type="password" placeholder="至少 10 位"></div></div><button class="primary" style="margin-top:12px" onclick="createUserAccount()">创建用户</button></div><div class="card"><div class="between row"><h3>审计日志</h3><button class="secondary" onclick="renderAuditLog()">刷新</button></div><div id="auditTable"><div class="empty">正在读取审计日志…</div></div></div></section>
@@ -3508,7 +3508,7 @@ function injectCrisis322(){
   const sec = document.getElementById('assessments'); if (!sec || el322('usCrisis322')) return;
   const card = document.createElement('div'); card.className = 'card'; card.id = 'usCrisis322';
   card.innerHTML = '<h3>美国危机资源</h3><p class="muted">来访者在美国时优先使用：</p>'
-    + '<p>988 Suicide & Crisis Lifeline: call or text <b>988</b> (24/7)<br>Emergency: <b>911</b><br>Crisis Text Line: text <b>HOME</b> to <b>741741</b></p>'
+    + '<p>美国自杀与危机热线：拨打或短信 988（全天候）<br>紧急情况：拨打 911<br>危机短信热线：发送 HOME 到 741741</p>'
     + '<p><button class="secondary" onclick="showView(\'forms\')">打开安全计划模板</button></p>';
   sec.insertBefore(card, sec.children[1] || null);
 }
@@ -3671,6 +3671,102 @@ if (typeof I18N_PATTERNS !== 'undefined'){
   I18N_PATTERNS.push([/^数据中心：回收站、数据统计、备份导出与执业结算。安全与审计：当前用户与审计日志。隐私与合规：数据处理说明与模板。这三页已从侧边栏收起，统一从这里进入。$/, () => 'Data Center: trash, statistics, backup/export and settlement. Security & Audit: current user and the audit log. Privacy & Compliance: data-handling notes and templates. These three pages have moved here from the sidebar.']);
 }
 
+</script>
+<script>
+/* ===== V3.26.0 语言纯净：原生弹窗 / 提示走翻译 + 补齐弹窗文案词典 ===== */
+if (window.__I18N_EN__){
+  Object.assign(window.__I18N_EN__, {
+    '暂无其他来访者可关联': 'No other clients available to link',
+    '美国自杀与危机热线：拨打或短信 988（全天候）': 'US Suicide & Crisis Lifeline: call or text 988 (24/7)',
+    '紧急情况：拨打 911': 'Emergency: call 911',
+    '危机短信热线：发送 HOME 到 741741': 'Crisis Text Line: text HOME to 741741',
+    '桌面版 · 本地加密数据存储': 'Desktop · Local encrypted data storage',
+    '已移到回收站': 'Moved to trash',
+    '两次输入的新密码不一致。': 'The two new passwords do not match.',
+    '图片读取失败，请换一张图片试试。': 'Could not read that image. Please try another one.',
+    '备份文件格式无效。': 'The backup file format is invalid.',
+    '子任务最多 50 项。': 'Up to 50 subtasks.',
+    '导出文件是明文 JSON，不受数据库加密保护，仅可保存在安全位置、使用后及时删除。继续导出？': 'The export file is plaintext JSON and is not protected by database encryption. Save it only in a safe place and delete it after use. Continue exporting?',
+    '将该来访者移入归档？': 'Move this client to the archive?',
+    '已经有这个示例模板了。你可以直接编辑现有模板。': 'This sample template already exists. You can edit the existing one directly.',
+    '当前不是桌面版环境。': 'Not running in the desktop app.',
+    '彻底删除后无法恢复，确认？': 'This will be permanently deleted and cannot be recovered. Confirm?',
+    '恢复备份会替换当前数据，是否继续？': 'Restoring a backup will replace the current data. Continue?',
+    '所选时间段内没有咨询记录。': 'No session notes in the selected period.',
+    '按当前记录设置，这条记录已不能解锁；仍可追加附注。': 'Under the current note settings this note can no longer be unlocked; you can still append an addendum.',
+    '暂无来访者档案。': 'No client profiles yet.',
+    '没有找到该来访者在当前日期之前的咨询记录。': 'No earlier session note found for this client before the current date.',
+    '注意：JSON 导出文件是明文，不受数据库加密保护。请只保存到安全位置。\n\n继续导出？': 'Note: the JSON export file is plaintext and is not protected by database encryption. Save it only in a safe place.\n\nContinue exporting?',
+    '清空回收站后无法恢复，确认？': 'Emptying the trash cannot be undone. Confirm?',
+    '确定删除这一期记录？': 'Delete this session record?',
+    '确定删除这个团体及其全部期次记录？成员的收费记录不会被删除。': 'Delete this group and all its session records? Member fee records will not be deleted.',
+    '确定删除这条候补登记？': 'Delete this waitlist entry?',
+    '确定删除这条文档记录？': 'Delete this document record?',
+    '确定删除这条评估记录？': 'Delete this assessment record?',
+    '确定删除这条风险评估记录？': 'Delete this risk assessment record?',
+    '确认删除本机数据库中的全部工作台数据？此操作不可撤销，且会删除来访者、咨询记录、任务、收费及设置。': 'Delete ALL workspace data in the local database? This cannot be undone and will remove clients, notes, tasks, fees and settings.',
+    '确认删除这个任务？': 'Delete this task?',
+    '确认删除这个记录模板？已有咨询记录不会受到影响。': 'Delete this note template? Existing session notes will not be affected.',
+    '确认删除这条收费记录？': 'Delete this fee record?',
+    '确认删除？': 'Confirm deletion?',
+    '表单模板缺失，无法生成表单包。': 'The form template is missing, so the form packet cannot be generated.',
+    '解锁后记录恢复可编辑，并需要重新签名锁定。解锁会记入审计日志。确定解锁？': 'Unlocking makes the note editable again and it will need to be re-signed and re-locked. The unlock is written to the audit log. Unlock?',
+    '该来访者仍有未结费用。仍要完成结束咨询并归档吗？': 'This client still has an outstanding balance. End the work and archive anyway?',
+    '请先在上方选择一位来访者，再打印其表单包。': 'Select a client above first, then print their form packet.',
+    '请先在团体设置中填写每期每人收费。': 'Enter the per-session per-person fee in the group settings first.',
+    '请先建立来访者档案。': 'Create a client profile first.',
+    '请先生成汇编初稿。': 'Generate the compilation draft first.',
+    '请先选择来访者。': 'Select a client first.',
+    '请再次确认：是否已完成需要的备份？': 'Please confirm again: have you completed the backups you need?',
+    '请填写任务标题。': 'Enter a task title.',
+    '请填写内容。': 'Enter the content.',
+    '请填写团体名称。': 'Enter the group name.',
+    '请填写姓名或机构名称。': 'Enter a name or organization name.',
+    '请填写姓名或称呼。': 'Enter a name.',
+    '请填写文档名称。': 'Enter the document name.',
+    '请填写日期。': 'Enter the date.',
+    '请填写月份，格式 YYYY-MM。': 'Enter the month in YYYY-MM format.',
+    '请填写来访者姓名或称呼。': 'Enter the client name.',
+    '请填写标题。': 'Enter a title.',
+    '请填写模板名称。': 'Enter the template name.',
+    '请填写结束日期。': 'Enter the end date.',
+    '请选择图片文件。': 'Choose an image file.',
+    '请选择日期。': 'Select a date.',
+    '请选择来访者。': 'Select a client.',
+    '请选择来访者并填写标题。': 'Select a client and enter a title.',
+    '请选择要合并进来的重复档案。': 'Select the duplicate profile to merge in.',
+    '请选择起始与结束日期。': 'Select a start and end date.',
+    '这位来访者还没有分发的表单。': 'This client has no distributed forms yet.',
+    '这位来访者还没有更早的记录。': 'This client has no earlier notes.'
+  });
+}
+if (typeof I18N_PATTERNS !== 'undefined'){
+  I18N_PATTERNS.push(
+    [/^桌面版 (V[\d.]+)$/, (m, v) => 'Desktop ' + v],
+    [/^将彻底删除来访者「(.+)」及其全部关联数据（(.+)）。此操作不可撤销。\n\n如该请求来自来访者本人，请确认你已核实其身份，且专业伦理与相关规范不要求继续保存这些记录。$/, (m, a, b) => 'This will permanently delete client "' + a + '" and all related data (' + b + '). This cannot be undone.\n\nIf this request comes from the client, confirm you have verified their identity and that professional ethics and applicable rules do not require keeping these records.'],
+    [/^再次确认：彻底删除「(.+)」的全部数据？$/, (m, a) => 'Confirm again: permanently delete all data for "' + a + '"?'],
+    [/^将把 (\d+) 位来访者的全部记录生成一份长文档用于打印 \/ 保存为 PDF。文档较长时生成需要一点时间，继续？$/, (m, a) => 'This will build one long printable document with all records for ' + a + ' clients (print / save as PDF). Long documents may take a moment. Continue?'],
+    [/^把上次记录（(.+)）的主诉、功能受损、咨询焦点、用药、精神状态检查与叙事内容载入当前记录？当前已填写的对应内容会被覆盖。$/, (m, a) => 'Load the presenting problem, functioning, focus, medications, MSE and narrative from the previous note (' + a + ') into the current note? The corresponding fields you have filled in will be overwritten.'],
+    [/^复制 (.+) 的咨询记录内容到当前记录？当前已填写的记录内容会被替换。$/, (m, a) => 'Copy the note content from ' + a + ' into the current note? What you have entered will be replaced.'],
+    [/^确认把「(.+)」合并到「(.+)」？\n将移动：咨询记录 (\d+) 条、日程 (\d+) 条、收费 (\d+) 条、量表 (\d+) 条、风险评估 (\d+) 条、表单 (\d+) 份、文件 (\d+) 个。\n「(.+)」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。$/, (m, a, b, c1, c2, c3, c4, c5, c6, c7) => 'Merge "' + a + '" into "' + b + '"?\nThis will move: ' + c1 + ' session notes, ' + c2 + ' events, ' + c3 + ' fee records, ' + c4 + ' assessments, ' + c5 + ' risk assessments, ' + c6 + ' forms, ' + c7 + ' files.\nThe profile of "' + a + '" will be moved to the trash (the profile itself can be restored, but the merge will not be undone automatically).'],
+    [/^数据保存失败：(.+)\n\n数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。$/, (m, a) => 'Save failed: ' + a + '\n\nNothing was written to the local database. Do not close the app; copy what you entered first, then try again.'],
+    [/^数据库备份失败：(.+)$/, (m, a) => 'Database backup failed: ' + a],
+    [/^时间重叠提醒：这一天 (.+) 已有「(.+)」，与新日程的时间可能重叠。仍要保存吗？$/, (m, a, b) => 'Time overlap: there is already "' + b + '" at ' + a + ' on this day, which may overlap the new event. Save anyway?']
+  );
+}
+/* 原生弹窗与提示：英文模式下先翻译再显示，中文模式原样 */
+function trMsg326(m){
+  try {
+    if (typeof m === 'string' && typeof i18nState !== 'undefined' && i18nState.lang === 'en' && typeof trStr === 'function') return trStr(m);
+  } catch (e) {}
+  return m;
+}
+window.__trMsg326 = trMsg326;
+/* alert / confirm 已由既有双语包装处理（trStr），此处只补 toast 包装 */
+(function(){
+  if (typeof showToast === 'function'){ const _st = showToast; showToast = function(msg){ arguments[0] = trMsg326(msg); return _st.apply(null, arguments); }; }
+  if (typeof toastAction === 'function'){ const _ta = toastAction; toastAction = function(msg, label, fn){ return _ta(trMsg326(msg), trMsg326(label), fn); }; }
+})();
 </script>
 </body>
 </html>
