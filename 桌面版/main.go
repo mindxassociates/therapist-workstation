@@ -21,7 +21,7 @@ import (
 
 // AppVersion is the product version; scripts/check-version.cjs keeps it in
 // sync with wails.json and the README.
-const AppVersion = "3.22.0"
+const AppVersion = "3.23.0"
 
 //go:embed all:web
 var webAssets embed.FS
@@ -116,7 +116,7 @@ func main() {
 	br := bridge.New(rt, pf)
 
 	err = wails.Run(&options.App{
-		Title:     "Therapist Workstation",
+		Title:     "Practice Notes",
 		Width:     1180,
 		Height:    780,
 		MinWidth:  900,

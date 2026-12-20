@@ -1,4 +1,4 @@
-/* Frontend smoke test for 心理咨询师工作台 (Tauri Web UI).
+/* Frontend smoke test for 执业笔记 Practice Notes (Wails Web UI).
  * Runs web/index.html in jsdom with an in-memory fake of the Tauri bridge
  * (db_get_state / db_set_state behave like the SQLCipher workspace snapshot).
  * Uses ONLY fictional test data. Run: NODE_PATH=/tmp/smoke/node_modules node scripts/smoke-test.cjs
@@ -1186,7 +1186,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.13.2 lock brand header injected', !!w.eval(`document.getElementById('lockBrand')`) && w.eval(`document.querySelectorAll('#lockBrand svg circle').length`) === 2);
     check('V3.13.2 lock css present', !!w.eval(`document.getElementById('v3132css')`));
     check('V3.13.2 setup footnote added', (w.eval(`(document.getElementById('setupFoot')||{}).textContent`) || '').includes('管理员账户可以管理本机全部数据'));
-    check('V3.13.2 brand name shown', w.eval(`document.querySelector('.lock-name').textContent`) === '心理咨询师工作台');
+    check('V3.13.2 brand name shown', w.eval(`document.querySelector('.lock-name').textContent`) === '执业笔记');
   } catch (e) { console.error('V3132 TEST ERROR', e); check('V3.13.2 block completed without exception', false); }
 
   // ===== V3.14.0 lock pill / module manager / dnd / icons / wx toggle =====
@@ -1221,13 +1221,13 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
   try {
     w.eval(`renderAll()`); await new Promise(r => setTimeout(r, 60));
     w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 160));
-    check('V3.14.1 header title shows English default in EN', w.eval(`document.getElementById('appTitle').textContent`) === 'Therapist Workstation');
+    check('V3.14.1 header title shows English default in EN', w.eval(`document.getElementById('appTitle').textContent`) === 'Practice Notes');
     check('V3.14.1 header subtitle shows English default in EN', w.eval(`document.getElementById('appSubtitle').textContent`) === 'Local counseling records & practice management');
     w.eval(`renderAll()`); await new Promise(r => setTimeout(r, 60));
-    check('V3.14.1 header stays English after re-render', w.eval(`document.getElementById('appTitle').textContent`) === 'Therapist Workstation');
+    check('V3.14.1 header stays English after re-render', w.eval(`document.getElementById('appTitle').textContent`) === 'Practice Notes');
     check('V3.19.0 collapse toggle is a chevron (EN)', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 160));
-    check('V3.14.1 header back to Chinese in ZH', w.eval(`document.getElementById('appTitle').textContent`) === '心理咨询师工作台');
+    check('V3.14.1 header back to Chinese in ZH', w.eval(`document.getElementById('appTitle').textContent`) === '执业笔记');
     check('V3.19.0 collapse toggle is a chevron (ZH)', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
   } catch (e) { console.error('V3141 TEST ERROR', e); check('V3.14.1 block completed without exception', false); }
   // ===== V3.14.1 language control moved to Settings =====
@@ -1356,7 +1356,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
   // ===== V3.19.0 brand-row sidebar =====
   try {
     check('V3.19.0 brand row is the first element in the sidebar', w.eval(`document.querySelector('nav').firstElementChild.id`) === 'brandRow');
-    check('V3.19.0 brand name shows the product name', w.eval(`document.querySelector('.brand-name').textContent`) === '心理咨询师工作台');
+    check('V3.19.0 brand name shows the product name', w.eval(`document.querySelector('.brand-name').textContent`) === '执业笔记');
     check('V3.19.0 fold toggle lives in the brand row', w.eval(`document.getElementById('brandToggleSlot').contains(document.getElementById('navToggleBtn'))`));
     check('V3.19.0 nav rows keep icon + label', w.eval(`!!document.querySelector('nav button[data-view] .nav-ico') && !!document.querySelector('nav button[data-view] .nav-txt')`));
     w.eval(`document.getElementById('navToggleBtn').click()`); await new Promise(r => setTimeout(r, 60));
@@ -1364,7 +1364,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`document.getElementById('navToggleBtn').click()`); await new Promise(r => setTimeout(r, 60));
     check('V3.19.0 toggle unfolds the sidebar', !w.eval(`document.body.classList.contains('nav-collapsed')`) && w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
     w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 200));
-    check('V3.19.0 brand name translates', w.eval(`document.querySelector('.brand-name').textContent`) === 'Therapist Workstation');
+    check('V3.19.0 brand name translates', w.eval(`document.querySelector('.brand-name').textContent`) === 'Practice Notes');
     check('V3.19.0 chevron survives the language switch', w.eval(`document.getElementById('navToggleBtn').textContent`) === '‹');
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 200));
     check('V3.19.0 smooth fold transition is in place', (w.eval(`[...document.querySelectorAll('style')].map(x => x.textContent).join(' ')`)).includes('v319') === false && (w.eval(`document.getElementById('v319css').textContent`)).includes('transition:width .25s ease'));
@@ -1482,6 +1482,16 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.22 record package export reports clients', w.eval(`document.getElementById('toastBox').textContent.includes('记录包')`));
     check('V3.22 EN auth line translates', w.eval(`(() => { setUiLang('en'); const t = trStr('CuraLinc EAP：已用 3 / 8 次，剩余 5 次（至 2027-03-31）'); setUiLang('zh'); return t.includes('3 of 8 used'); })()`));
   } catch (e) { console.error('V322 TEST ERROR', e); check('V3.22 block completed without exception', false); }
+
+  /* ---------- V3.23.0: rename to Practice Notes / 执业笔记 ---------- */
+  try {
+    check('V3.23 static title tag renamed', w.eval(`document.querySelector('title').textContent`) === '执业笔记' || w.eval(`document.title`) === 'Practice Notes');
+    w.eval(`(() => { db.settings.toolName = '心理咨询师工作台'; migrated323 = false; renderAll(); })()`);
+    check('V3.23 default toolName migrated to 执业笔记', w.eval(`db.settings.toolName`) === '执业笔记');
+    w.eval(`(() => { db.settings.toolName = '我的工作台'; migrated323 = false; renderAll(); })()`);
+    check('V3.23 custom toolName left untouched', w.eval(`db.settings.toolName`) === '我的工作台');
+    w.eval(`(() => { db.settings.toolName = '执业笔记'; save(); })()`);
+  } catch (e) { console.error('V323 TEST ERROR', e); check('V3.23 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
