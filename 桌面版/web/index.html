@@ -422,7 +422,7 @@ tbody tr{transition:background .12s ease}
 <button data-view="settings">个性化设置</button>
 
 </div></div>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">桌面版 V3.26.1</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">桌面版 V3.27.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -3821,6 +3821,238 @@ var _sc3261=saveCrisis;saveCrisis=async function(){await _sc3261();refreshChart3
 fixBrand3261();
 try{applyUiLang()}catch(e){}
 })();
+</script>
+<script>
+/* ===== V3.27.0 云端版完整导出导入（practice-notes-export v1）：来访者 / 记录 / 日程 / 量表 / 方案 / 表单 / 文件 / 服务 / 设置 ===== */
+(function(){
+function el327(id){return document.getElementById(id)}
+Object.assign(window.__I18N_EN__,{
+'云端版数据导入':'Import from the cloud edition','把云端版「执业笔记」导出的完整数据文件（practice-notes-export）导入本机。按云端编号去重：重复导入不会产生副本；与本机记录不一致的条目会跳过并列入导入报告，不会覆盖本机数据。文件包含多位咨询师数据时，只导入你选择的一位。':'Import a full export file (practice-notes-export) from the cloud edition of Practice Notes. Records are deduplicated by their cloud IDs: re-importing never creates copies, and any record that differs from a local one is skipped and listed in the import report instead of overwriting it. If the file holds several providers, only the one you choose is imported.','选择导出文件并导入':'Choose an export file to import','导入云端数据':'Import cloud data','选择要导入的咨询师':'Provider to import','开始导入':'Start import','正在读取文件…':'Reading the file…'
+});
+function L327(zh,en){return i18nState.lang==='en'?en:zh}
+function hash327(o){var s=JSON.stringify(o);var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(16)}
+function dt327(epoch,tz){try{var parts=new Intl.DateTimeFormat('en-CA',{timeZone:tz||'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch));var o={};parts.forEach(function(p){o[p.type]=p.value});return{date:o.year+'-'+o.month+'-'+o.day,time:o.hour+':'+o.minute}}catch(e){var d=new Date(epoch);return{date:d.toISOString().slice(0,10),time:d.toISOString().slice(11,16)}}}
+function iso327(epoch){return epoch?new Date(epoch).toISOString():''}
+var pending327=null;
+function ensureImportCard327(){
+  var sec=el327('datacenter');if(!sec||el327('cloudImport327'))return;
+  var card=document.createElement('div');card.className='card';card.id='cloudImport327';
+  card.innerHTML='<h3>云端版数据导入</h3><p class="muted">把云端版「执业笔记」导出的完整数据文件（practice-notes-export）导入本机。按云端编号去重：重复导入不会产生副本；与本机记录不一致的条目会跳过并列入导入报告，不会覆盖本机数据。文件包含多位咨询师数据时，只导入你选择的一位。</p><button class="primary" id="ciPick327">选择导出文件并导入</button><input type="file" id="ciFile327" accept=".json,application/json" hidden>';
+  sec.appendChild(card);
+  el327('ciPick327').addEventListener('click',function(){el327('ciFile327').click()});
+  el327('ciFile327').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(f)readExport327(f)});
+}
+function ensureImportDialog327(){
+  if(el327('cloudImportDialog327'))return;
+  var d=document.createElement('dialog');d.id='cloudImportDialog327';
+  d.innerHTML='<div class="inner"><h3>导入云端数据</h3><div id="ciProvRow327"><label>选择要导入的咨询师</label><select id="ciProvider327"></select><p class="muted" id="ciProvNote327"></p></div><div id="ciSummary327" style="white-space:pre-wrap;font-size:13.5px;line-height:1.65;max-height:52vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="secondary" id="ciClose327">关闭</button><button class="primary" id="ciGo327">开始导入</button></div></div>';
+  document.body.appendChild(d);
+  el327('ciClose327').addEventListener('click',function(){d.close()});
+  el327('ciGo327').addEventListener('click',function(){
+    var sel=el327('ciProvider327');var pid=sel?sel.value:'';
+    el327('ciGo327').style.display='none';el327('ciProvRow327').style.display='none';
+    el327('ciSummary327').textContent=L327('正在导入…','Importing…');
+    setTimeout(function(){var rep=runImport327(pending327,pid);showSummary327(rep)},30);
+  });
+}
+function readExport327(f){
+  var r=new FileReader();
+  r.onload=function(){
+    var doc;try{doc=JSON.parse(String(r.result))}catch(e){alert(L327('文件不是有效的 JSON，无法导入。','The file is not valid JSON and cannot be imported.'));return}
+    if(!doc||doc.format!=='practice-notes-export'){alert(L327('这不是云端版的完整导出文件（需要 practice-notes-export 格式）。','This is not a cloud full-export file (practice-notes-export format required).'));return}
+    if(Number(doc.formatVersion)!==1){alert(L327('导出文件的格式版本不受支持（需要版本 1）。','This export format version is not supported (version 1 required).'));return}
+    pending327=doc;
+    ensureImportDialog327();
+    var S=doc.sections||{};
+    var provRows={};
+    ['Clients','Appointments','NotesIndex','Uploads'].forEach(function(k){(S[k]||[]).forEach(function(row){var p=row.ProviderID||'';if(p)provRows[p]=(provRows[p]||0)+1})});
+    var provInfo={};(S.Providers||[]).forEach(function(p){provInfo[p.ProviderID]=p});
+    var ids=Object.keys(provRows);
+    var scoped='';if(doc.scope){scoped=doc.scope.providerId||doc.scope.provider||(doc.scope.providerIds&&doc.scope.providerIds[0])||''}
+    var dlg=el327('cloudImportDialog327');
+    if(scoped||ids.length<=1){
+      var pid=scoped||ids[0]||'';
+      el327('ciProvRow327').style.display='none';el327('ciGo327').style.display='none';
+      el327('ciSummary327').textContent=L327('正在导入…','Importing…');
+      dlg.showModal();
+      setTimeout(function(){var rep=runImport327(doc,pid);showSummary327(rep)},30);
+    }else{
+      var sel=el327('ciProvider327');sel.innerHTML='';
+      ids.sort(function(a,b){return provRows[b]-provRows[a]}).forEach(function(pid){
+        var p=provInfo[pid]||{};var nm=(p.NameZh||p.Name||pid);
+        var o=document.createElement('option');o.value=pid;o.textContent=nm+'（'+pid+'）· '+provRows[pid]+L327(' 条带咨询师标记的记录',' provider-tagged rows');sel.appendChild(o);
+      });
+      if(doc.exportedBy&&provRows[doc.exportedBy])sel.value=doc.exportedBy;
+      el327('ciProvNote327').textContent=L327('这份导出包含多位咨询师的数据。单机版只保存一位咨询师的数据，请选择要导入的一位；其他咨询师的记录不会导入。','This export holds several providers. The standalone app keeps one provider, so choose whose data to import; the others will not be imported.');
+      el327('ciProvRow327').style.display='';el327('ciGo327').style.display='';
+      el327('ciSummary327').textContent='';
+      dlg.showModal();
+    }
+  };
+  r.readAsText(f);
+}
+function runImport327(doc,pid){
+  var S=doc.sections||{};
+  var tzDoc=doc.timezone||'Asia/Shanghai';
+  var rep={provider:pid,imported:{},dup:{},conflict:{},conflictItems:[],skippedOther:0,unmapped:[],settingsApplied:[],settingsKept:[],settingsOther:[],noteKeys:{},filesNoContent:0,planSkipped:0,amendments:0};
+  function bump(m,k){rep[m][k]=(rep[m][k]||0)+1}
+  function findSrc(coll,srcId){return (db[coll]||[]).find(function(r){return r.srcId===srcId})}
+  function put(coll,srcId,row,mapped,label){
+    var h=hash327(row);var ex=findSrc(coll,srcId);
+    if(ex){if(ex.srcHash===h){bump('dup',coll)}else{bump('conflict',coll);if(rep.conflictItems.length<12)rep.conflictItems.push(label||srcId)}return ex}
+    mapped.srcId=srcId;mapped.srcHash=h;db[coll].push(mapped);bump('imported',coll);return mapped;
+  }
+  function parseJ(t){if(!t)return null;if(typeof t==='object')return t;try{return JSON.parse(t)}catch(e){return null}}
+  function inScope(row){return !pid||!row.ProviderID||row.ProviderID===pid}
+  var nowIso=new Date().toISOString();
+  /* ---- Settings ---- */
+  var settingsObj={};
+  (S.Settings||[]).forEach(function(r){if(r&&r.Key)settingsObj[r.Key]=r.Value});
+  Object.keys(settingsObj).forEach(function(k){
+    if(k==='PracticeName'||k==='ServicesJSON'||k.indexOf('IntakeFieldsJSON')===0)return;
+    if(/api[-_ ]?key|secret|password|credential|private[-_ ]?key|access[-_ ]?token/i.test(k)){rep.settingsOther.push(k+L327('（敏感键，未导入）',' (sensitive key, not imported)'));return}
+    rep.settingsOther.push(k);
+  });
+  var pn=settingsObj['PracticeName']||'';
+  if(pn){var cur=db.settings.practiceName||'';if(cur===pn){/* same, nothing to do */}else if(!cur){db.settings.practiceName=pn;rep.settingsApplied.push('PracticeName')}else{rep.settingsKept.push('PracticeName')}}
+  /* ---- Templates ---- */
+  (S.Templates||[]).forEach(function(r){
+    if(r.Status&&/archiv/i.test(r.Status))return;
+    var fields=parseJ(r.FieldsJSON)||[];var byKey={};(Array.isArray(fields)?fields:[]).forEach(function(f){if(f&&f.key)byKey[f.key]=f.defaultText||''});
+    put('templates',String(r.TemplateID),r,{id:uid(),name:r.LabelZh||r.Label||String(r.TemplateID),kind:'记录',focus:byKey.focus||'',updates:byKey.updates||'',work:byKey.work||'',response:byKey.response||'',plan:byKey.plan||'',next:byKey.next||'',pGoals:'',pApproach:'',pFrequency:'',pStage:'',pReview:'',createdAt:nowIso,updatedAt:nowIso},r.LabelZh||r.Label);
+  });
+  /* ---- Services catalog ---- */
+  var catItems=[];
+  var sc=S.servicesCatalog;
+  if(Array.isArray(sc)){sc.forEach(function(x){catItems.push({x:x,prod:false})})}
+  else if(sc&&(sc.services||sc.products)){(sc.services||[]).forEach(function(x){catItems.push({x:x,prod:false})});(sc.products||[]).forEach(function(x){catItems.push({x:x,prod:true})})}
+  else{var sj=parseJ(settingsObj['ServicesJSON']);if(sj){(sj.services||[]).forEach(function(x){catItems.push({x:x,prod:false})});(sj.products||[]).forEach(function(x){catItems.push({x:x,prod:true})})}}
+  catItems.forEach(function(it){
+    var x=it.x||{};var nm=x.labelZh||x.label||'';if(!nm)return;
+    put('services','svc:'+(x.code||nm),x,{id:uid(),name:nm,code:x.code||'',kind:it.prod?'产品':'服务',duration:Number(x.minutes||0)||'',fee:'',note:(x.labelZh&&x.label&&x.label!==nm)?x.label:'',createdAt:nowIso,updatedAt:nowIso},nm);
+  });
+  /* ---- Intake form definitions + shell forms ---- */
+  var intakeText=['IntakeFieldsJSON','IntakeFieldsJSON#2','IntakeFieldsJSON#3'].map(function(k){return settingsObj[k]||''}).join('');
+  var intakeParsed=parseJ(intakeText);
+  var intakeDefs=intakeParsed?(Array.isArray(intakeParsed)?intakeParsed:(intakeParsed.fields||[])):[];
+  var formMap={};
+  function mapType327(t){t=String(t||'text').toLowerCase();if(t==='long'||t==='textarea')return 'textarea';if(t==='choice'||t==='radio'||t==='select')return 'radio';if(t==='multi'||t==='checkbox')return 'checkbox';if(t==='date')return 'date';if(t==='signature')return 'signature';return 'text'}
+  function ensureForm327(label,defs){
+    if(formMap[label])return formMap[label];
+    var fields=(defs||[]).map(function(f){var opts=f.choices?(Array.isArray(f.choices)?f.choices:String(f.choices).split(/[,，、|]/).map(function(s){return s.trim()}).filter(Boolean)):[];return{id:uid(),label:f.labelZh||f.label||f.key||'',type:mapType327(f.type),options:opts,required:!!f.required}});
+    var rec=put('forms','form:'+label,{label:label,defs:defs||[]}, {id:uid(),name:label,kind:'登记表',fields:fields,createdAt:nowIso,updatedAt:nowIso},label);
+    formMap[label]=rec;return rec;
+  }
+  var intakeLabel='';(S.IntakeIndex||[]).forEach(function(r){if(!intakeLabel&&r.FormLabel)intakeLabel=r.FormLabel});
+  if(intakeDefs.length)ensureForm327(intakeLabel||'来访者登记表',intakeDefs);
+  (S.IntakeIndex||[]).forEach(function(r){if(r.FormLabel)ensureForm327(r.FormLabel,[])});
+  /* ---- Clients ---- */
+  var clientMap={};
+  (S.Clients||[]).forEach(function(r){
+    if(!inScope(r)){rep.skippedOther++;return}
+    var nm=r.PreferredName||((r.FirstName||'')+' '+(r.LastName||'')).trim()||String(r.ClientID);
+    var contact=[r.Phone,r.Email].filter(Boolean).join(' · ');
+    var tzOk='';try{if((typeof TZ322!=='undefined')&&TZ322.some(function(o){return o[0]===r.Timezone}))tzOk=r.Timezone||''}catch(e){}
+    var rec=put('clients',String(r.ClientID),r,{id:uid(),name:nm,status:/archiv|discharg|closed/i.test(r.Status||'')?'已归档':'进行中',dob:r.DOB||'',gender:'',contact:contact,defaultFee:'',start:r.CreatedAtEpoch?dt327(r.CreatedAtEpoch,tzDoc).date:'',tags:[],goals:'',context:r.IntakeStatus?('登记状态：'+r.IntakeStatus):'',clientTz:tzOk,createdAt:iso327(r.CreatedAtEpoch)||nowIso,updatedAt:nowIso},nm);
+    clientMap[String(r.ClientID)]=rec.id;
+  });
+  /* ---- Events (Appointments) ---- */
+  var apptMap={},apptRow={};
+  (S.Appointments||[]).forEach(function(r){apptRow[String(r.AppointmentID)]=r});
+  (S.Appointments||[]).forEach(function(r){
+    if(!inScope(r)){rep.skippedOther++;return}
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    var tz=r.Timezone||tzDoc;var st=dt327(r.StartsAtEpoch,tz);var en=r.EndsAtEpoch?dt327(r.EndsAtEpoch,tz):{time:''};
+    var rec=put('events',String(r.AppointmentID),r,{id:uid(),date:st.date,time:st.time,endTime:en.time,type:(r.Type==='Session'||!r.Type)?'心理咨询':String(r.Type),clientId:cid,title:(r.Type==='Session'||!r.Type)?'心理咨询':String(r.Type),notes:r.PaymentMethod?('付款方式：'+r.PaymentMethod):'',mode:r.VideoLink?'视频':'面询',timezone:tz,status:/cancel/i.test(r.Status||'')?'已取消':(/complet|done/i.test(r.Status||'')?'已完成':(/no-?show/i.test(r.Status||'')?'爽约':'已确认')),createdAt:nowIso,updatedAt:nowIso},st.date+' '+st.time);
+    apptMap[String(r.AppointmentID)]=rec.id;
+  });
+  /* ---- Sessions (NotesIndex + NoteBodies) ---- */
+  var bodies={};(S.NoteBodies||[]).forEach(function(r){bodies[String(r.NoteID)]=r});
+  var KNOWN=['focus','updates','work','response','plan','next','simpleTheme','simpleChanges','simpleWork','simplePlan','keyFocus','keyRisk','keyNext','startTime','endTime','presenting','impairments','focusTags','medications','mse'];
+  (S.NotesIndex||[]).forEach(function(r){
+    if(!inScope(r)){rep.skippedOther++;return}
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    if(r.AmendmentOf)rep.amendments++;
+    var brow=bodies[String(r.NoteID)]||{};var body=parseJ(brow.BodyJSON)||{};
+    var x={id:uid(),eventId:apptMap[String(r.AppointmentID)]||'',clientId:cid,date:r.DateOfService||'',duration:'',mode:'',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',simpleTheme:'',simpleChanges:'',simpleWork:'',simplePlan:'',keyFocus:'',keyRisk:'',keyNext:'',startTime:'',endTime:'',presenting:'',impairments:[],focusTags:[],medications:'',mse:{},signedAt:iso327(r.SignedAtEpoch),createdAt:nowIso,updatedAt:iso327(brow.UpdatedAtEpoch)||nowIso};
+    var extra=[];
+    Object.keys(body).forEach(function(k){
+      if(KNOWN.indexOf(k)>=0){x[k]=body[k]}
+      else{rep.noteKeys[k]=(rep.noteKeys[k]||0)+1;var v=body[k];if(typeof v==='string'&&v)extra.push(k+'：'+v);else if(v!=null&&typeof v!=='object')extra.push(k+'：'+String(v))}
+    });
+    if(extra.length)x.updates=(x.updates?x.updates+'\n':'')+'—— 其他记录 ——\n'+extra.join('\n');
+    var ap=apptRow[String(r.AppointmentID)];
+    if(ap&&ap.EndsAtEpoch&&ap.StartsAtEpoch)x.duration=Math.max(0,Math.round((ap.EndsAtEpoch-ap.StartsAtEpoch)/60000))||'';
+    if(ap)x.mode=ap.VideoLink?'视频':'面询';
+    if(x.simpleTheme||x.simpleChanges)x.recordMode='简洁';else if(x.keyFocus||x.keyRisk)x.recordMode='重点';
+    put('sessions',String(r.NoteID),r,x,(r.DateOfService||'')+' '+String(r.NoteID));
+  });
+  /* ---- Assessments (Measures) ---- */
+  (S.Measures||[]).forEach(function(r){
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    var ans=parseJ(r.ResponsesJSON);var answers=[];
+    if(Array.isArray(ans))answers=ans;
+    else if(ans&&typeof ans==='object'){var ks=Object.keys(ans).sort(function(a,b){return (parseInt(a.replace(/\D/g,''),10)||0)-(parseInt(b.replace(/\D/g,''),10)||0)});answers=ks.map(function(k){return ans[k]})}
+    var sc={total:Number(r.Score||0)||0,severity:'',detail:'',flag:false};
+    try{if(answers.length&&typeof scoreAssessment==='function'){var s2=scoreAssessment(String(r.Instrument),answers);if(s2)sc=s2}}catch(e){}
+    put('assessments',String(r.MeasureID),r,{id:uid(),clientId:cid,scale:String(r.Instrument||''),date:r.RecordedAtEpoch?dt327(r.RecordedAtEpoch,tzDoc).date:'',answers:answers,total:sc.total,severity:sc.severity||'',detail:sc.detail||'',flag:!!sc.flag,createdAt:iso327(r.RecordedAtEpoch)||nowIso,updatedAt:nowIso},String(r.Instrument||'')+' '+String(r.MeasureID));
+  });
+  /* ---- Goals (TxPlans, Published only) ---- */
+  (S.TxPlans||[]).forEach(function(r){
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    if(r.Status&&r.Status!=='Published'){rep.planSkipped++;return}
+    var parts=[];if(r.Problems)parts.push('问题：'+r.Problems);if(r.Goals)parts.push('目标：'+r.Goals);if(r.Objectives)parts.push('具体目标：'+r.Objectives);if(r.Interventions)parts.push('干预：'+r.Interventions);if(r.Frequency)parts.push('频率：'+r.Frequency);if(r.Criteria)parts.push('达成标准：'+r.Criteria);
+    var title=(String(r.Goals||'').split('\n')[0]||'治疗方案').slice(0,40);
+    put('goals',String(r.PlanID),r,{id:uid(),clientId:cid,type:'咨询目标',title:title,details:parts.join('\n'),status:'进行中',due:'',createdAt:iso327(r.CreatedAtEpoch)||nowIso,updatedAt:iso327(r.UpdatedAtEpoch)||nowIso},title);
+  });
+  /* ---- FormRecords (IntakeIndex) ---- */
+  (S.IntakeIndex||[]).forEach(function(r){
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    var form=formMap[r.FormLabel]||ensureForm327(r.FormLabel||'来访者登记表',[]);
+    var raw=parseJ(r.DataJSON)||{};var answers={};
+    Object.keys(raw).forEach(function(k){answers[k]=raw[k]});
+    (form.fields||[]).forEach(function(f){if(f.label&&raw[f.label]!=null)answers[f.id]=raw[f.label]});
+    put('formRecords',String(r.IntakeID),r,{id:uid(),formId:form.id,clientId:cid,status:/submit|complet/i.test(r.Status||'')?'已完成':'待填写',answers:answers,assignedDate:'',filledDate:r.SubmittedAtEpoch?dt327(r.SubmittedAtEpoch,tzDoc).date:'',signedDate:'',note:'',createdAt:nowIso,updatedAt:nowIso},r.FormLabel||String(r.IntakeID));
+  });
+  /* ---- ClientFiles (Uploads) ---- */
+  var CONTENT_KEYS=['ContentDataURL','DataURL','DataUrl','contentDataUrl','dataUrl','Content','FileContent'];
+  (S.Uploads||[]).forEach(function(r){
+    if(!inScope(r)){rep.skippedOther++;return}
+    var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
+    var dataUrl='';for(var i=0;i<CONTENT_KEYS.length;i++){var v=r[CONTENT_KEYS[i]];if(typeof v==='string'&&v.indexOf('data:')===0){dataUrl=v;break}}
+    if(!dataUrl)rep.filesNoContent++;
+    put('clientFiles',String(r.UploadID),r,{id:uid(),clientId:cid,name:r.FileName||String(r.UploadID),size:Number(r.Size||0)||(dataUrl?Math.floor(dataUrl.length*3/4):0),addedAt:iso327(r.UploadedAtEpoch)||nowIso,dataUrl:dataUrl},r.FileName||String(r.UploadID));
+  });
+  /* ---- Unmapped sections ---- */
+  var consumed={'Settings':1,'Providers':1,'Clients':1,'Appointments':1,'NotesIndex':1,'NoteBodies':1,'Templates':1,'IntakeIndex':1,'Measures':1,'TxPlans':1,'Uploads':1,'servicesCatalog':1};
+  Object.keys(S).forEach(function(k){if(consumed[k])return;var n=(S[k]||[]).length;if(n)rep.unmapped.push(k+' ×'+n)});
+  if((S.Providers||[]).length)rep.unmapped.push('Providers ×'+S.Providers.length+L327('（仅作咨询师名单参考，本机账户不导入）',' (reference only — local accounts are not imported)'));
+  try{persistWorkspace('导入云端数据')}catch(e){}
+  try{renderAll()}catch(e){}
+  try{window.desktopDB.auditEvent({action:'导入',objectType:'云端导出',detail:'provider='+(pid||'-')+' imported='+JSON.stringify(rep.imported)+' dup='+JSON.stringify(rep.dup)+' conflict='+JSON.stringify(rep.conflict)})}catch(e){}
+  return rep;
+}
+function showSummary327(rep){
+  var names={clients:L327('来访者','Clients'),events:L327('日程','Events'),sessions:L327('咨询记录','Session notes'),assessments:L327('量表','Assessments'),goals:L327('治疗方案','Treatment plans'),formRecords:L327('表单记录','Form records'),clientFiles:L327('档案文件','Client files'),templates:L327('记录模板','Note templates'),forms:L327('表单','Forms'),services:L327('服务项目','Services')};
+  var lines=[L327('导入完成','Import complete')+(rep.provider?L327('（咨询师：',' (provider: ')+rep.provider+')':'')];
+  Object.keys(names).forEach(function(k){var a=rep.imported[k]||0,d=rep.dup[k]||0,c=rep.conflict[k]||0;if(a||d||c)lines.push(names[k]+L327('：新增 ',' — added ')+a+L327(' · 重复跳过 ',' · duplicates skipped ')+d+L327(' · 冲突跳过 ',' · conflicts skipped ')+c)});
+  if(rep.settingsApplied.length)lines.push(L327('设置已应用：','Settings applied: ')+rep.settingsApplied.join(', '));
+  if(rep.settingsKept.length)lines.push(L327('设置保留本机值：','Settings kept local: ')+rep.settingsKept.join(', '));
+  if(rep.settingsOther.length)lines.push(L327('其他设置键 ','Other settings keys ')+rep.settingsOther.length+L327(' 个（单机版无对应项，未导入）：',' (no desktop counterpart, not imported): ')+rep.settingsOther.join(', '));
+  if(rep.skippedOther)lines.push(L327('跳过其他咨询师的记录：','Rows of other providers skipped: ')+rep.skippedOther);
+  if(rep.planSkipped)lines.push(L327('治疗方案草稿 / 历史版本未导入：','Draft / superseded treatment plans not imported: ')+rep.planSkipped);
+  if(rep.amendments)lines.push(L327('修订记录 ','Amendment notes ')+rep.amendments+L327(' 条，已作为独立记录导入',' imported as standalone notes'));
+  var nk=Object.keys(rep.noteKeys);if(nk.length)lines.push(L327('记录中未对应的字段（内容已并入记录正文）：','Unmapped note fields (content folded into the note body): ')+nk.join(', '));
+  if(rep.filesNoContent)lines.push(rep.filesNoContent+L327(' 个上传文件只有元信息（文件本体仍在云端网盘），已作为条目导入但无文件内容',' uploaded files had metadata only (files remain in cloud Drive) and were imported without content'));
+  if(rep.conflictItems.length)lines.push(L327('冲突条目（与本机不一致，未覆盖）：','Conflicts (differ from local records, not overwritten): ')+rep.conflictItems.join('；'));
+  if(rep.unmapped.length)lines.push(L327('未导入的云端板块：','Cloud sections not imported: ')+rep.unmapped.join('；'));
+  el327('ciSummary327').textContent=lines.join('\n');
+}
+var _sv327=showView;showView=function(v){_sv327(v);if(v==='datacenter'){try{ensureImportCard327()}catch(e){}}};
+Object.assign(window.__I18N_EN__,{'关闭':'Close'});
+window.__importCloud327=runImport327;
+})();
+
 </script>
 </body>
 </html>

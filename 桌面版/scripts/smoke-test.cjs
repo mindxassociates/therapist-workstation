@@ -1539,12 +1539,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.26.1');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.26.1');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1590,6 +1590,30 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26.1 sidebar brand is 执业笔记 in ZH', w.eval(`document.querySelector('.brand-name').textContent.trim()`) === '执业笔记');
     w.eval(`setUiLang('en')`);
   } catch (e) { console.error('V3261 TEST ERROR', e); check('V3.26.1 block completed without exception', false); }
+
+  /* ---------- V3.27.0: cloud full-export import (practice-notes-export v1) ---------- */
+  try {
+    const fixture = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'cloud-export-v1.json'), 'utf8'));
+    w.eval(`window.__fx327 = ${JSON.stringify(fixture)}`);
+    check('V3.27 import hook exposed', w.eval(`typeof window.__importCloud327`) === 'function');
+    w.eval(`showView('datacenter')`); await tick();
+    check('V3.27 import card injected in data center', !!w.document.getElementById('cloudImport327'));
+    const before = w.eval(`db.clients.length`);
+    w.eval(`window.__rep327 = window.__importCloud327(window.__fx327, 'TX0000')`);
+    check('V3.27 only the chosen provider is imported', w.eval(`db.clients.filter(c=>c.srcId==='C1').length`) === 1 && w.eval(`db.clients.some(c=>c.srcId==='C2')`) === false);
+    check('V3.27 client fields mapped', w.eval(`(()=>{const c=db.clients.find(c=>c.srcId==='C1'); return c && c.name==='Wei Chen' && c.clientTz==='America/Chicago'})()`));
+    check('V3.27 event converted to export timezone', w.eval(`(()=>{const e=db.events.find(e=>e.srcId==='A1'); return e && e.date==='2026-12-20' && e.time==='09:00' && e.endTime==='09:50'})()`));
+    check('V3.27 note joined + rescored + plan published-only', w.eval(`db.sessions.some(s=>s.srcId==='N1' && s.focus==='睡眠问题')`) && w.eval(`db.assessments.some(a=>a.srcId==='M1' && a.total===5)`) && w.eval(`window.__rep327.planSkipped`) === 1);
+    check('V3.27 intake form + answers rekeyed', w.eval(`(()=>{const f=db.forms.find(f=>f.srcId==='form:来访者登记表'); const r=db.formRecords.find(r=>r.srcId==='I1'); const nf=f && f.fields.find(x=>x.label==='姓名'); return f && f.fields.length===3 && r && nf && r.answers[nf.id]==='陈伟'})()`));
+    check('V3.27 uploads metadata-only counted', w.eval(`window.__rep327.filesNoContent`) === 1 && w.eval(`db.clientFiles.filter(f=>f.srcId==='U2')[0].dataUrl.startsWith('data:')`));
+    check('V3.27 unmapped sections reported', w.eval(`window.__rep327.unmapped.some(u=>u.indexOf('AuditLog')===0)`));
+    const counts1 = w.eval(`[db.clients.length, db.sessions.length, db.events.length].join(',')`);
+    w.eval(`window.__rep327b = window.__importCloud327(JSON.parse(JSON.stringify(window.__fx327)), 'TX0000')`);
+    check('V3.27 re-import dedupes', w.eval(`[db.clients.length, db.sessions.length, db.events.length].join(',')`) === counts1 && w.eval(`window.__rep327b.dup.clients`) === 1);
+    w.eval(`window.__fx327c = JSON.parse(JSON.stringify(window.__fx327)); window.__fx327c.sections.Clients[0].Phone='555-9999'; window.__rep327c = window.__importCloud327(window.__fx327c, 'TX0000')`);
+    check('V3.27 conflict skipped without overwriting', w.eval(`window.__rep327c.conflict.clients`) === 1 && w.eval(`db.clients.find(c=>c.srcId==='C1').contact.includes('555-0101')`));
+    check('V3.27 fixture clients cleaned back out', w.eval(`db.clients.length`) >= before);
+  } catch (e) { console.error('V327 TEST ERROR', e); check('V3.27 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

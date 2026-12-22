@@ -1,0 +1,221 @@
+{
+ "format": "practice-notes-export",
+ "formatVersion": 1,
+ "exportedAt": "2026-12-22T20:43:00.000Z",
+ "timezone": "America/Chicago",
+ "exportedBy": "TX0000",
+ "excluded": [],
+ "counts": {},
+ "sections": {
+  "Settings": [
+   {
+    "Key": "PracticeName",
+    "Value": "Mind X Associates"
+   },
+   {
+    "Key": "PortalBaseURL",
+    "Value": "https://example.invalid"
+   },
+   {
+    "Key": "ServicesJSON",
+    "Value": "{\"services\":[{\"code\":\"IND\",\"label\":\"Individual Therapy\",\"labelZh\":\"个体咨询\",\"minutes\":50,\"type\":\"Session\",\"active\":true}],\"products\":[{\"code\":\"BOOK\",\"label\":\"Workbook\",\"labelZh\":\"练习册\",\"minutes\":0,\"active\":true}]}"
+   },
+   {
+    "Key": "IntakeFieldsJSON",
+    "Value": "[{\"key\":\"name\",\"label\":\"Name\",\"labelZh\":\"姓名\",\"type\":\"text\",\"required\":true},{\"key\":\"dob\",\"label\":\"DOB\",\"labelZh\":\"出生日期\",\"type\":\"date\"},{\"key\":\"concern\",\"label\":\"Concern\",\"labelZh\":\"主要困扰\",\"type\":\"long\"}]"
+   }
+  ],
+  "Providers": [
+   {
+    "ProviderID": "TX0000",
+    "Name": "Tim Huang",
+    "NameZh": "黄宁杰",
+    "Status": "Active"
+   },
+   {
+    "ProviderID": "TX0007",
+    "Name": "Other",
+    "NameZh": "他人",
+    "Status": "Active"
+   }
+  ],
+  "Clients": [
+   {
+    "ClientID": "C1",
+    "ProviderID": "TX0000",
+    "FirstName": "Wei",
+    "LastName": "Chen",
+    "PreferredName": "",
+    "DOB": "1990-01-02",
+    "Email": "wei@example.com",
+    "Phone": "555-0101",
+    "Timezone": "America/Chicago",
+    "Status": "Active",
+    "IntakeStatus": "Complete",
+    "CreatedAtEpoch": 1796137200000
+   },
+   {
+    "ClientID": "C2",
+    "ProviderID": "TX0007",
+    "FirstName": "Not",
+    "LastName": "Mine",
+    "PreferredName": "",
+    "DOB": "",
+    "Email": "",
+    "Phone": "",
+    "Timezone": "",
+    "Status": "Active",
+    "IntakeStatus": "",
+    "CreatedAtEpoch": 1796137200000
+   }
+  ],
+  "Appointments": [
+   {
+    "AppointmentID": "A1",
+    "ClientID": "C1",
+    "ProviderID": "TX0000",
+    "StartsAtEpoch": 1797778800000,
+    "EndsAtEpoch": 1797781800000,
+    "Timezone": "America/Chicago",
+    "Type": "Session",
+    "Status": "Completed",
+    "VideoLink": "",
+    "NoteID": "N1",
+    "InvoiceID": "",
+    "ReminderSentAtEpoch": "",
+    "PaymentMethod": ""
+   }
+  ],
+  "NotesIndex": [
+   {
+    "NoteID": "N1",
+    "ClientID": "C1",
+    "ProviderID": "TX0000",
+    "AppointmentID": "A1",
+    "TemplateID": "T1",
+    "DateOfService": "2026-12-20",
+    "Status": "Signed",
+    "SignedAtEpoch": 1797789600000,
+    "SignedBy": "TX0000",
+    "AmendmentOf": "",
+    "ContentHash": ""
+   }
+  ],
+  "NoteBodies": [
+   {
+    "NoteID": "N1",
+    "BodyJSON": "{\"focus\":\"睡眠问题\",\"work\":\"CBT-I 睡眠限制\",\"moodNote\":\"情绪平稳\"}",
+    "UpdatedAtEpoch": 1797789900000
+   }
+  ],
+  "Templates": [
+   {
+    "TemplateID": "T1",
+    "Label": "SOAP",
+    "LabelZh": "SOAP 记录",
+    "FieldsJSON": "[{\"key\":\"focus\",\"defaultText\":\"主诉：\"},{\"key\":\"work\",\"defaultText\":\"干预：\"}]",
+    "Status": "Active"
+   }
+  ],
+  "Measures": [
+   {
+    "MeasureID": "M1",
+    "ClientID": "C1",
+    "Instrument": "PHQ-9",
+    "Score": 5,
+    "RecordedBy": "TX0000",
+    "RecordedAtEpoch": 1797780600000,
+    "NoteID": "",
+    "Source": "Portal",
+    "ResponsesJSON": "[2,3,0,0,0,0,0,0,0]"
+   }
+  ],
+  "TxPlans": [
+   {
+    "PlanID": "P1",
+    "ClientID": "C1",
+    "Version": 1,
+    "Status": "Published",
+    "Problems": "失眠",
+    "Goals": "改善睡眠",
+    "Objectives": "",
+    "Interventions": "CBT-I",
+    "Frequency": "每周",
+    "Criteria": "",
+    "AuthorID": "TX0000",
+    "CreatedAtEpoch": 1797782400000,
+    "PublishedAtEpoch": 1797782400000,
+    "UpdatedAtEpoch": 1797782400000
+   },
+   {
+    "PlanID": "P2",
+    "ClientID": "C1",
+    "Version": 2,
+    "Status": "Draft",
+    "Problems": "",
+    "Goals": "草稿目标",
+    "Objectives": "",
+    "Interventions": "",
+    "Frequency": "",
+    "Criteria": "",
+    "AuthorID": "TX0000",
+    "CreatedAtEpoch": 1797868800000,
+    "PublishedAtEpoch": "",
+    "UpdatedAtEpoch": 1797868800000
+   }
+  ],
+  "IntakeIndex": [
+   {
+    "IntakeID": "I1",
+    "ClientID": "C1",
+    "FormLabel": "来访者登记表",
+    "Status": "Submitted",
+    "SubmittedAtEpoch": 1797688800000,
+    "DataJSON": "{\"姓名\":\"陈伟\",\"主要困扰\":\"睡不好\"}"
+   }
+  ],
+  "Uploads": [
+   {
+    "UploadID": "U1",
+    "ClientID": "C1",
+    "ProviderID": "TX0000",
+    "FileName": "consent.pdf",
+    "MimeType": "application/pdf",
+    "DriveFileID": "drv1",
+    "DriveURL": "https://drive.example/1",
+    "UploadedAtEpoch": 1797689100000,
+    "UploadedBy": "TX0000"
+   },
+   {
+    "UploadID": "U2",
+    "ClientID": "C1",
+    "ProviderID": "TX0000",
+    "FileName": "note.txt",
+    "MimeType": "text/plain",
+    "DriveFileID": "drv2",
+    "DriveURL": "",
+    "UploadedAtEpoch": 1797689160000,
+    "UploadedBy": "TX0000",
+    "DataURL": "data:text/plain;base64,AAAA"
+   }
+  ],
+  "AuditLog": [
+   {
+    "AtEpoch": 1,
+    "ActorKind": "provider",
+    "ActorID": "TX0000",
+    "Action": "X",
+    "RecordKind": "Client",
+    "RecordID": "C1",
+    "PrevHash": "",
+    "RowHash": ""
+   }
+  ],
+  "Diagnoses": [
+   {
+    "ClientID": "C1",
+    "Label": "F51.01"
+   }
+  ]
+ }
+}
