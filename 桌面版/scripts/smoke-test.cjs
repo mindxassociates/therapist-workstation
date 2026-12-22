@@ -1539,14 +1539,57 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.26.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.26.1');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.26.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.26.1');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
+
+  /* ---------- V3.26.1: language-purity tail + brand localization + task-card pointer guard + chart refresh ---------- */
+  try {
+    w.eval(`setUiLang('en')`);
+    await tick();
+    check('V3.26.1 settings tabs are English in EN mode', w.eval(`[...document.querySelectorAll('#settingsTabs button')].every(b=>!/[\\u4e00-\\u9fff]/.test(b.textContent))`));
+    check('V3.26.1 sidebar brand is Practice Notes in EN', w.eval(`document.querySelector('.brand-name').textContent.trim()`) === 'Practice Notes');
+    check('V3.26.1 lock brand localized in EN', w.eval(`(document.querySelector('#lockBrand .lock-name')||{}).textContent`) === 'Practice Notes' && w.eval(`(document.querySelector('#lockBrand .lock-sub')||{}).textContent`) === 'Local counseling records & practice management');
+    check('V3.26.1 toast strings translate', w.eval(`trStr('任务已保存')`) === 'Task saved' && w.eval(`trStr('咨询记录已保存并加入记录列表')`) === 'Session note saved and added to the note list' && w.eval(`trStr('评估已保存（自动计分）')`) === 'Assessment saved (auto-scored)');
+    check('V3.26.1 structured-note labels translate', w.eval(`trStr('结构化记录')`) === 'Structured Note' && w.eval(`trStr('精神状态检查（MSE，可选展开）')`) === 'Mental Status Exam (MSE, optional)' && w.eval(`trStr('奔逸')`) === 'Flight of ideas');
+    check('V3.26.1 dynamic patterns translate', w.eval(`trStr('已自动保存 14:07')`) === 'Autosaved 14:07' && w.eval(`trStr('12月22日 · 周二')`) === 'Dec 22 · Tue' && w.eval(`trStr('今天已备份')`) === 'Backed up today' && w.eval(`trStr('3 天前已备份')`) === 'Backed up 3 days ago' && w.eval(`trStr('优先级：中')`) === 'Priority: Medium');
+    check('V3.26.1 forms tabs pure English', w.eval(`trStr('文档（分发记录）')`) === 'Assignments' && w.eval(`trStr('内部文件（已归档）')`) === 'Internal Files');
+    w.eval(`db.tasks.push({id:'tk3261',title:'Pointer probe',status:'待处理',category:'其他',priority:'中',clientId:'',subtasks:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}); showView('tasks');`);
+    await tick();
+    const ptr = (target, type, x, y) => w.eval(`(()=>{const ev=new MouseEvent('${type}',{bubbles:true,cancelable:true,clientX:${x},clientY:${y}}); document.querySelector('${target}').dispatchEvent(ev);})()`);
+    await ptr('.task-card[data-task-id="tk3261"] .task-edit', 'pointerdown', 100, 100);
+    await ptr('.kanban-col[data-task-status="待处理"]', 'pointerup', 100, 100);
+    check('V3.26.1 plain click on card control does not trigger status change', w.eval(`db.tasks.find(t=>t.id==='tk3261').status`) === '待处理');
+    w.eval(`document.querySelector('.task-card[data-task-id="tk3261"] .task-edit').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+    await tick();
+    check('V3.26.1 card Edit link opens the task dialog', w.eval(`document.getElementById('taskDialog').open`) === true);
+    w.eval(`document.getElementById('taskDialog').close()`);
+    await ptr('.task-card[data-task-id="tk3261"]', 'pointerdown', 100, 100);
+    await ptr('.kanban-col[data-task-status="已完成"]', 'pointerup', 320, 100);
+    check('V3.26.1 real pointer drag still moves the task', w.eval(`db.tasks.find(t=>t.id==='tk3261').status`) === '已完成');
+    w.eval(`db.tasks=db.tasks.filter(t=>t.id!=='tk3261'); renderTasks();`);
+    w.eval(`window.__vc3261=0; const _vc3261=viewClient; viewClient=function(c){window.__vc3261++; _vc3261(c)};`);
+    w.eval(`viewClient(db.clients[0].id)`);
+    const vcBase = w.eval(`window.__vc3261`);
+    w.eval(`openAssessment('', db.clients[0].id)`);
+    await w.eval(`saveAssessment()`);
+    await tick();
+    check('V3.26.1 saving an assessment refreshes the open chart', w.eval(`window.__vc3261`) > vcBase);
+    w.eval(`showView('dashboard')`);
+    const vcBase2 = w.eval(`window.__vc3261`);
+    w.eval(`openAssessment('', db.clients[0].id)`);
+    await w.eval(`saveAssessment()`);
+    await tick();
+    check('V3.26.1 no chart refresh when chart is not open', w.eval(`window.__vc3261`) === vcBase2);
+    w.eval(`setUiLang('zh')`);
+    check('V3.26.1 sidebar brand is 执业笔记 in ZH', w.eval(`document.querySelector('.brand-name').textContent.trim()`) === '执业笔记');
+    w.eval(`setUiLang('en')`);
+  } catch (e) { console.error('V3261 TEST ERROR', e); check('V3.26.1 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

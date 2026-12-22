@@ -24,7 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist release mkdir release
-copy /y "build\bin\therapist-workstation.exe" "release\therapist-workstation.exe" >nul
+copy /y "build\bin\practice-notes.exe" "release\practice-notes.exe" >nul
 echo.
-echo Done: release\therapist-workstation.exe
+echo Done: release\practice-notes.exe
 pause

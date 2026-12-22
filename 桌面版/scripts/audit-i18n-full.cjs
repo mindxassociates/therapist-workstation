@@ -85,6 +85,14 @@ const fakeInvoke = async (cmd, args = {}) => {
   console.log('boot lang:', w.eval('i18nState.lang'), '| roots:', Object.keys(S0).length);
   w.eval(`setUiLang('en')`); await wait(500);
   const S1 = snap();
+  // V3.26.1: exercise real save paths in EN mode, then re-snapshot — content that is
+  // only rendered by a save (cards, toasts, chart headers) must be leak-free too, not
+  // just content present at first paint.
+  try {
+    await w.eval(`(async()=>{ const c=db.clients[0]; openTask('',''); document.getElementById('tTitle').value='Audit task'; await saveTask(); if(c){ openSession('', c.id, '2026-12-22', ''); document.getElementById('sFocus').value='audit note'; await saveSession(); openAssessment('', c.id); await saveAssessment(); viewClient(c.id); } })()`);
+  } catch (e) { console.log('save-path phase failed:', e.message); }
+  await wait(800);
+  const S1B = snap();
   w.eval(`setUiLang('zh')`); await wait(500);
   const S2 = snap();
   w.eval(`setUiLang('en')`); await wait(500);
@@ -93,6 +101,7 @@ const fakeInvoke = async (cmd, args = {}) => {
   const CJK = /[\u4e00-\u9fff]/;
   const leaks = new Map();
   for (const [k, arr] of Object.entries(S1)) for (const t of arr) if (CJK.test(t)) { if (!leaks.has(t)) leaks.set(t, []); leaks.get(t).push(k); }
+  for (const [k, arr] of Object.entries(S1B)) for (const t of arr) if (CJK.test(t)) { if (!leaks.has(t)) leaks.set(t, []); leaks.get(t).push(k + '+save'); }
   console.log('\n=== CJK LEAKS IN EN MODE:', leaks.size, 'unique strings ===');
   for (const [t, ks] of leaks) console.log('[' + [...new Set(ks)].join(',') + ']', JSON.stringify(t.slice(0, 90)));
   fs.writeFileSync('/tmp/leaks.json', JSON.stringify([...leaks.keys()], null, 1));
