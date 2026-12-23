@@ -1541,12 +1541,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.3');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.28.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.3');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.28.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1662,6 +1662,35 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.27.2 rich-text editor is taller', w.eval(`getComputedStyle(document.getElementById('ftRich')).minHeight`) === '200px');
     check('V3.27.2 field rows use the grid without repeated labels', w.eval(`!!document.querySelector('.ft-field-head') && [...document.querySelectorAll('.ft-field-row')].every(r=>r.querySelectorAll(':scope > div > label').length===0)`));
     w.eval(`formTplDialog.close()`);
+  // ===== V3.28.0 TESTS: cloud ports (client billing / fee agreement / insurance + Ivy) =====
+  try {
+    w.eval(`db.clients.push({id:'cB28',name:'账单测试',status:'进行中',caseType:'个人咨询',defaultFee:'300',tags:[],memberIds:[],checklist:{},plan:{}});db.sessions.push({id:'sB1',clientId:'cB28',date:'2026-11-02',duration:'45',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-11-02T10:00:00'});db.sessions.push({id:'sB2',clientId:'cB28',date:'2026-11-09',duration:'45',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-11-09T10:00:00'});save()`);
+    check('V3.28 CPT: first individual 45min is 90791', w.eval(`sessCpt328(db.sessions.find(s=>s.id==='sB1'),db.clients.find(c=>c.id==='cB28'),true).code`) === '90791');
+    check('V3.28 CPT: follow-up 45min is 90834', w.eval(`sessCpt328(db.sessions.find(s=>s.id==='sB2'),db.clients.find(c=>c.id==='cB28'),false).code`) === '90834');
+    check('V3.28 unbilled lists both sessions', w.eval(`unbilled328('cB28').length`) === 2);
+    w.eval(`showView('finance')`); await tick();
+    check('V3.28 billing card mounts in finance view', !!w.document.getElementById('billingCard328'));
+    w.eval(`openBillNew328('cB28')`); await tick();
+    w.eval(`createBill328()`); await tick();
+    check('V3.28 bill created: no 1001, total 600, open', w.eval(`(()=>{const b=db.bills[0];const t=billTotals328(b);return b.no===1001&&t.total===600&&b.status==='未结清'})()`));
+    check('V3.28 billed sessions leave the unbilled pool', w.eval(`unbilled328('cB28').length`) === 0);
+    w.eval(`openBillDetail328(db.bills[0].id);openBillPay328('来访者')`); await tick();
+    w.eval(`bpAmount328.value='600';saveBillPay328()`); await tick();
+    check('V3.28 paying in full completes the bill exactly at zero', w.eval(`db.bills[0].status`) === '已结清');
+    w.eval(`voidBillPay328(db.bills[0].payments[0].id)`); await tick();
+    check('V3.28 voiding reopens the bill and restores balance', w.eval(`db.bills[0].status==='未结清'&&billTotals328(db.bills[0]).balance===600&&!!db.bills[0].payments[0].voidedAt`));
+    w.eval(`db.services.push({id:'sv28',name:'个人咨询',kind:'服务',duration:'50',fee:'300',note:'',code:''});genFeeAgreement328()`); await tick();
+    check('V3.28 fee agreement generated with derived out-of-session rate', w.eval(`(()=>{const f=db.forms.find(x=>x.name==='费用明细与财务协议');return !!f&&f.richText.includes('¥300/小时')&&f.richText.includes('个人咨询')})()`));
+    w.eval(`viewClient('cB28')`); await tick();
+    check('V3.28 chart shows the Ivy card', !!w.document.getElementById('ivyCard328'));
+    w.eval(`openIvy328();ivAmount328.value='80';ivPayer328.value='平安健康';ivPolicy328.value='M123';saveIvy328()`); await tick();
+    check('V3.28 ivy log saved and insurance written back to the client', w.eval(`(()=>{const c=db.clients.find(x=>x.id==='cB28');return c.ivyLogs.length===1&&c.ivyLogs[0].amount===80&&c.insPayer==='平安健康'&&c.insPolicyId==='M123'})()`));
+    check('V3.28 insurance inputs exist in client dialog', !!w.document.getElementById('cInsPayer328'));
+    await w.eval(`__importCloud327({format:'practice-notes-export',formatVersion:1,sections:{Clients:[{ClientID:'CL28',ProviderID:'P1',PreferredName:'导入保险',InsurancePayer:'人保健康',InsurancePolicyID:'PZ9',InsuranceGroupID:'G7'}],IvyCollections:[{CollectionID:'IV28',ClientID:'CL28',CollectionDate:'2026-12-01',Kind:'Co-pay',Amount:50,Payer:'人保健康',PolicyID:'PZ9',GroupID:'G7',Note:''}]}},'P1')`);
+    check('V3.28 importer maps insurance fields + ivy collections', w.eval(`(()=>{const c=db.clients.find(x=>x.name==='导入保险');return !!c&&c.insPayer==='人保健康'&&c.insPolicyId==='PZ9'&&(c.ivyLogs||[]).length===1&&c.ivyLogs[0].kind==='自付额'})()`));
+    w.eval(`db.bills=[];db.clients=db.clients.filter(c=>c.id!=='cB28'&&c.name!=='导入保险');db.sessions=db.sessions.filter(s=>s.clientId!=='cB28');db.services=db.services.filter(s=>s.id!=='sv28');db.forms=db.forms.filter(f=>!(f.name==='费用明细与财务协议'&&f.__gen328));save()`);
+  } catch (e) { console.error('V328 TEST ERROR', e); check('V3.28.0 block completed without exception', false); }
+
   // ===== V3.27.3: full-module audit fixes =====
   try {
     check('V3.27.3 datacenter cards are siblings (no nesting)', w.eval(`(()=>{const cards=[...document.querySelectorAll('#datacenter > .card')];const backup=cards.find(c=>c.querySelector('#backupInterval'));const pdf=cards.find(c=>c.querySelector('button[onclick^="exportAllPdf"]'));const danger=cards.find(c=>c.querySelector('button[onclick^="clearAll"]'));return !!backup&&!!pdf&&!!danger&&backup!==pdf&&danger!==backup&&!backup.contains(pdf.querySelector('button'))})()`));

@@ -21,7 +21,7 @@ import (
 
 // AppVersion is the product version; scripts/check-version.cjs keeps it in
 // sync with wails.json and the README.
-const AppVersion = "3.27.3"
+const AppVersion = "3.28.0"
 
 //go:embed all:web
 var webAssets embed.FS
