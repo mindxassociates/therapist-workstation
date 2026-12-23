@@ -278,6 +278,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
   w.openAssessment('', clientId);
   w.document.querySelector('input[name="aq0"][value="3"]').checked = true;
   w.document.querySelector('input[name="aq8"][value="1"]').checked = true;
+  for (let qi = 1; qi < 8; qi++) w.document.querySelector('input[name="aq' + qi + '"][value="0"]').checked = true;
   w.updateAssessmentTotal();
   check('PHQ-9 live total + risk note', w.document.getElementById('aTotal').textContent === '4' && w.document.getElementById('aRiskNote').innerHTML.includes('第 9 题'));
   await w.saveAssessment(); await flush();
@@ -542,7 +543,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
 
   // ---- V3.3.0: layout integrity + phrase panel UX + quick actions ----
   check('all view sections are direct children of main (no blank-page nesting)', [...w.document.querySelectorAll('section.view')].every((s) => s.parentElement.tagName === 'MAIN'));
-  check('dashboard quick actions present', w.document.querySelector('.quick-actions') !== null && w.document.querySelectorAll('.quick-actions button').length === 5);
+  check('dashboard quick actions present', w.document.querySelector('.quick-actions') !== null && w.document.querySelectorAll('.quick-actions button').length === 3);
   w.openSession('', liveClient); await tick();
   if (w.document.getElementById('phrasePanel').style.display === 'none') w.togglePhrasePanel(); await tick();
   const groupHeads = w.document.querySelectorAll('.phrase-group-head');
@@ -626,8 +627,8 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`wxDialog.close()`);
     w.eval(`moveEventToDate('${ev2}','2026-10-15')`); await new Promise(r => setTimeout(r, 60));
     check('V3.5 drag-move changes event date keeping time', savedState().events.find(e => e.id === ev2).date === '2026-10-15');
-    w.eval(`openAssessment('','${cidA}');aScale.value='PHQ-9';aDate.value='2026-08-10';document.querySelectorAll('#aItems input').forEach((el,i)=>{el.checked=i<5});saveAssessment()`); await new Promise(r => setTimeout(r, 60));
-    w.eval(`openAssessment('','${cidA}');aScale.value='PHQ-9';aDate.value='2026-09-10';document.querySelectorAll('#aItems input').forEach(el=>el.checked=false);saveAssessment()`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`openAssessment('','${cidA}');aScale.value='PHQ-9';aDate.value='2026-08-10';[0,1,2,3,4,5,6,7,8].forEach(q=>{const e=document.querySelector('input[name="aq'+q+'"][value="'+(q<5?1:0)+'"]');if(e)e.checked=true});saveAssessment()`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`openAssessment('','${cidA}');aScale.value='PHQ-9';aDate.value='2026-09-10';[0,1,2,3,4,5,6,7,8].forEach(q=>{const e=document.querySelector('input[name="aq'+q+'"][value="0"]');if(e)e.checked=true});saveAssessment()`); await new Promise(r => setTimeout(r, 60));
     w.eval(`viewClient('${cidA}')`); await new Promise(r => setTimeout(r, 60));
     const profileHtml = w.eval(`document.getElementById('clientDetail').innerHTML`);
     check('V3.5 profile shows scale trend sparkline', profileHtml.includes('<svg') && profileHtml.includes('趋势'));
@@ -651,7 +652,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     const old40 = w.eval(`addDaysStr(todayLocal(),-40)`);
     const act = savedState().clients.find(c => c.status === '进行中');
     if (act) {
-      w.eval(`openAssessment('','${act.id}');aScale.value='GAD-7';aDate.value='${old40}';document.querySelectorAll('#aItems input').forEach(el=>el.checked=false);saveAssessment()`); await new Promise(r => setTimeout(r, 60));
+      w.eval(`openAssessment('','${act.id}');aScale.value='GAD-7';aDate.value='${old40}';[0,1,2,3,4,5,6].forEach(q=>{const e=document.querySelector('input[name="aq'+q+'"][value="0"]');if(e)e.checked=true});saveAssessment()`); await new Promise(r => setTimeout(r, 60));
       w.eval(`showView('dashboard');renderTodayWorkspace()`); await new Promise(r => setTimeout(r, 60));
       check('V3.5 retest reminder lists stale-assessment client', w.eval(`document.getElementById('retestCard').style.display`) === 'block' && w.eval(`document.getElementById('retestCard').textContent`).includes(act.name));
     }
@@ -673,10 +674,11 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     const setAns = pairs => { pairs.forEach(([i, v]) => { const el = document.querySelector(`input[name="aq${i}"][value="${v}"]`); if (el) el.click(); }); };
     w.eval(`openAssessment('','${cidT}');aScale.value='GAD-7';renderAssessmentItems()`); await new Promise(r => setTimeout(r, 60));
     w.eval(`(${setAns.toString()})([[0,3],[1,3]])`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`(${setAns.toString()})([[2,0],[3,0],[4,0],[5,0],[6,0]])`);
     check('V3.6 live auto-scoring updates total before saving', w.eval(`aTotal.textContent`) === '6');
     w.eval(`aDate.value='2026-07-05';saveAssessment()`); await new Promise(r => setTimeout(r, 60));
-    w.eval(`openAssessment('','${cidT}');aScale.value='GAD-7';renderAssessmentItems();(${setAns.toString()})([[0,2],[1,2]]);aDate.value='2026-08-05';saveAssessment()`); await new Promise(r => setTimeout(r, 60));
-    w.eval(`openAssessment('','${cidT}');aScale.value='GAD-7';renderAssessmentItems();(${setAns.toString()})([[0,1],[1,1]]);aDate.value='2026-09-05';saveAssessment()`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`openAssessment('','${cidT}');aScale.value='GAD-7';renderAssessmentItems();(${setAns.toString()})([[0,2],[1,2],[2,0],[3,0],[4,0],[5,0],[6,0]]);aDate.value='2026-08-05';saveAssessment()`); await new Promise(r => setTimeout(r, 60));
+    w.eval(`openAssessment('','${cidT}');aScale.value='GAD-7';renderAssessmentItems();(${setAns.toString()})([[0,1],[1,1],[2,0],[3,0],[4,0],[5,0],[6,0]]);aDate.value='2026-09-05';saveAssessment()`); await new Promise(r => setTimeout(r, 60));
     const gads = savedState().assessments.filter(a => a.clientId === cidT && a.scale === 'GAD-7').map(a => a.total).sort((x, y) => x - y);
     check('V3.6 auto-scored totals stored (2/4/6)', JSON.stringify(gads) === '[2,4,6]');
     w.eval(`showView('assessments');renderAssessments()`); await new Promise(r => setTimeout(r, 80));
@@ -1539,12 +1541,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.2');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.3');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.2');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.3');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1577,12 +1579,14 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`viewClient(db.clients[0].id)`);
     const vcBase = w.eval(`window.__vc3261`);
     w.eval(`openAssessment('', db.clients[0].id)`);
+    w.eval(`[0,1,2,3,4,5,6,7,8].forEach(q=>{const e=document.querySelector('input[name="aq'+q+'"][value="0"]');if(e)e.checked=true})`);
     await w.eval(`saveAssessment()`);
     await tick();
     check('V3.26.1 saving an assessment refreshes the open chart', w.eval(`window.__vc3261`) > vcBase);
     w.eval(`showView('dashboard')`);
     const vcBase2 = w.eval(`window.__vc3261`);
     w.eval(`openAssessment('', db.clients[0].id)`);
+    w.eval(`[0,1,2,3,4,5,6,7,8].forEach(q=>{const e=document.querySelector('input[name="aq'+q+'"][value="0"]');if(e)e.checked=true})`);
     await w.eval(`saveAssessment()`);
     await tick();
     check('V3.26.1 no chart refresh when chart is not open', w.eval(`window.__vc3261`) === vcBase2);
@@ -1658,6 +1662,50 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.27.2 rich-text editor is taller', w.eval(`getComputedStyle(document.getElementById('ftRich')).minHeight`) === '200px');
     check('V3.27.2 field rows use the grid without repeated labels', w.eval(`!!document.querySelector('.ft-field-head') && [...document.querySelectorAll('.ft-field-row')].every(r=>r.querySelectorAll(':scope > div > label').length===0)`));
     w.eval(`formTplDialog.close()`);
+  // ===== V3.27.3: full-module audit fixes =====
+  try {
+    check('V3.27.3 datacenter cards are siblings (no nesting)', w.eval(`(()=>{const cards=[...document.querySelectorAll('#datacenter > .card')];const backup=cards.find(c=>c.querySelector('#backupInterval'));const pdf=cards.find(c=>c.querySelector('button[onclick^="exportAllPdf"]'));const danger=cards.find(c=>c.querySelector('button[onclick^="clearAll"]'));return !!backup&&!!pdf&&!!danger&&backup!==pdf&&danger!==backup&&!backup.contains(pdf.querySelector('button'))})()`));
+    check('V3.27.3 settings: fav card removed, services/account cards span full width', w.eval(`!document.getElementById('favChecks') && [...document.querySelectorAll('#settings .card')].filter(c=>c.style.gridColumn).length>=2`));
+    w.eval(`db.clients.push({id:'cA',name:'甲',status:'进行中',tags:[],memberIds:[]},{id:'cB',name:'乙',status:'进行中',tags:[],memberIds:[]}); db.goals.push({id:'gB',clientId:'cB',type:'咨询目标',title:'目标乙',status:'进行中'}); db.quickNotes.push({id:'qB',clientId:'cB',title:'记乙',body:'x',tags:[]}); save();`);
+    w.eval(`viewClient('cA')`);
+    check('V3.27.3 contact prefs remind-mode toggle works (no dead el())', w.eval(`(()=>{const sel=document.getElementById('cpRemindMode');if(!sel)return false;sel.value='custom';sel.dispatchEvent(new Event('change'));const w1=document.getElementById('cpTplWrap').style.display;sel.value='';sel.dispatchEvent(new Event('change'));const w2=document.getElementById('cpTplWrap').style.display;return w1==='block'&&w2==='none'})()`));
+    w.eval(`openMergeDialog('cA')`);
+    w.eval(`(()=>{const k=document.getElementById('mgKeepId');if(k)k.value='cA';const d=document.getElementById('mgDupId');if(d)d.value='cB'})()`);
+    w.eval(`try{doMergeClients()}catch(e){}`);
+    check('V3.27.3 merge re-points goals and quick notes', w.eval(`db.goals.find(g=>g.id==='gB').clientId==='cA' && db.quickNotes.find(q=>q.id==='qB').clientId==='cA'`));
+    w.eval(`(()=>{const c=db.clients.find(x=>x.id==='cA');c.plan={start:'',months:'',goals:'g',approach:'',frequency:'',stage:'',reviewDate:'',frequencyNote:'',review:'',notes:'',published:{goals:'g'},publishedAt:'2026-01-01',history:[{goals:'old'}]};openPlan('cA');savePlan()})()`);
+    check('V3.27.3 savePlan preserves published version and history', w.eval(`(()=>{const c=db.clients.find(x=>x.id==='cA');return !!c.plan.published&&c.plan.history.length===1})()`));
+    w.eval(`db.assessments=[];openAssessment('','cA')`);
+    check('V3.27.3 new assessment starts with no preselected answers', w.eval(`document.querySelectorAll('#aItems input[type=radio]:checked').length===0`));
+    w.eval(`saveAssessment()`);
+    check('V3.27.3 incomplete assessment is not saved', w.eval(`db.assessments.length===0`));
+    w.eval(`assessmentDialog.close()`);
+    w.eval(`db.riskAssessments=[];openCrisis('','cA')`);
+    check('V3.27.3 new crisis assessment has no default level', w.eval(`document.getElementById('crLevel').value===''`));
+    w.eval(`saveCrisis()`);
+    check('V3.27.3 crisis without level is not saved', w.eval(`db.riskAssessments.length===0`));
+    w.eval(`crisisDialog.close()`);
+    w.eval(`db.forms.push({id:'fT',name:'同意书',kind:'知情同意',richText:'<p>同意正文内容</p>',fields:[{id:'fd1',label:'姓名',type:'text'}]});db.formRecords.push({id:'frT',formId:'fT',clientId:'cA',status:'待填写',answers:{}});openFormFill('frT')`);
+    check('V3.27.3 form fill shows the consent body', w.eval(`(()=>{const e=document.getElementById('ffRichText');return e&&e.style.display!=='none'&&e.innerHTML.includes('同意正文内容')})()`));
+    w.eval(`formFillDialog.close()`);
+    w.eval(`db.sessions.push({id:'sT',clientId:'cA',date:'2026-12-01',focus:'焦虑议题',updates:'',work:'',response:'',plan:'',next:''});globalSearch.value='焦虑';renderSearch()`);
+    check('V3.27.3 search results are grouped and clickable', w.eval(`document.getElementById('searchResults').innerHTML.includes('<h4')&&document.getElementById('searchResults').innerHTML.includes('viewClient(\\'cA\\')')`));
+    w.eval(`openRisk('cA');document.getElementById('rNeedsReview').checked=true;saveRisk()`);
+    check('V3.27.3 risk needs-review is stored on the client risk record', w.eval(`(()=>{const c=db.clients.find(x=>x.id==='cA');return c.risk.needsReview===true&&unreviewedRisksV313('cA').some(x=>x.kind==='c')})()`));
+    w.eval(`db.waitlist=[];renderWaitlist()`);
+    check('V3.27.3 empty waitlist groups render compact rows, not cards', w.eval(`document.querySelectorAll('#waitlistBoard .card').length===0`));
+    w.eval(`db.finance=[{id:'fin1',clientId:'cA',date:'2026-12-01',amount:500,received:500,status:'已取消',type:'心理咨询'}];renderFinance()`);
+    check('V3.27.3 finance received total excludes cancelled records', w.eval(`!document.getElementById('finPaid').textContent.includes('500')`));
+    w.eval(`openEvent('')`);
+    check('V3.27.3 event dialog hides delete for new events', w.eval(`document.getElementById('eDeleteBtn').style.display==='none'`));
+    w.eval(`eventDialog.close()`);
+    w.eval(`openTemplate('');document.getElementById('rtKind').value='方案';applyRtKind3273()`);
+    check('V3.27.3 template dialog shows only the matching field group', w.eval(`document.getElementById('rtFocus').style.display==='none'&&document.getElementById('rtPGoals').style.display!=='none'`));
+    w.eval(`templateDialog.close()`);
+    w.eval(`openStageSummary('cA');document.getElementById('ssText').value='阶段小结草稿';saveStageSummary3273();openStageSummary('cA')`);
+    check('V3.27.3 stage summary persists across reopen', w.eval(`document.getElementById('ssText').value==='阶段小结草稿'`));
+    w.eval(`stageSummaryDialog.close()`);
+  } catch (e) { console.error('V3273 TEST ERROR', e); check('V3.27.3 block completed without exception', false); }
   } catch (e) { console.error('V3272 TEST ERROR', e); check('V3.27.2 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
