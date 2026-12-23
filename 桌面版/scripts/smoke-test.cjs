@@ -1541,12 +1541,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.28.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.29.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.28.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.29.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1662,6 +1662,48 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.27.2 rich-text editor is taller', w.eval(`getComputedStyle(document.getElementById('ftRich')).minHeight`) === '200px');
     check('V3.27.2 field rows use the grid without repeated labels', w.eval(`!!document.querySelector('.ft-field-head') && [...document.querySelectorAll('.ft-field-row')].every(r=>r.querySelectorAll(':scope > div > label').length===0)`));
     w.eval(`formTplDialog.close()`);
+  // ===== V3.29.0 TESTS: billing adoption (products / line edit / per-line insurance + write-off / credits / bill actions / chart overview) =====
+  try {
+    w.eval(`db.clients.push({id:'cC29',name:'采纳测试',status:'进行中',caseType:'个人咨询',defaultFee:'300',tags:[],memberIds:[],checklist:{},plan:{}});['2026-11-02','2026-11-09','2026-11-16'].forEach((d,i)=>db.sessions.push({id:'sC'+i,clientId:'cC29',date:d,duration:'45',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:d+'T10:00:00'}));save()`);
+    check('V3.29 non-session rate derives from individual fee (300/4=75)', w.eval(`nonSessionRate329('cC29')`) === 75);
+    // Bill A: session bill, client overpays -> credit minted
+    w.eval(`openBillNew328('cC29')`); await tick();
+    w.eval(`document.querySelector('#bnLines328 .bn-check[data-sid="sC0"]').checked=true;document.querySelectorAll('#bnLines328 .bn-check').forEach(c=>{if(c.dataset.sid!=='sC0')c.checked=false});createBill328()`); await tick();
+    check('V3.29 bill A created from one session (300)', w.eval(`db.bills.length===1&&billTotals328(db.bills[0]).total===300`));
+    w.eval(`openBillDetail328(db.bills[0].id);openBillPay328('来访者');bpAmount328.value='350';saveBillPay328()`); await tick();
+    check('V3.29 overpayment mints a 50 credit and completes the bill', w.eval(`db.bills[0].status==='已结清'&&db.credits.length===1&&db.credits[0].remaining===50`));
+    // Bill B: next session bill auto-applies the credit FIFO
+    w.eval(`openBillNew328('cC29')`); await tick();
+    w.eval(`document.querySelectorAll('#bnLines328 .bn-check').forEach(c=>{c.checked=c.dataset.sid==='sC1'});createBill328()`); await tick();
+    check('V3.29 credit auto-applies to the next bill client share', w.eval(`(()=>{const b=db.bills[1];const t=billTotals328(b);return t.paidCredit===50&&t.clientBalance===250&&db.credits[0].remaining===0})()`));
+    check('V3.29 voiding the source payment is refused once credit is applied', w.eval(`(()=>{voidBillPay328(db.bills[0].payments[0].id);const p=db.bills[0].payments[0];return !p.voidedAt})()`));
+    // Bill C: product-only bill + line edit floor + cancel guard
+    w.eval(`openBillNew328('cC29');document.querySelectorAll('#bnLines328 .bn-check').forEach(c=>c.checked=false);bnProdName329.value='报告撰写';bnProdPrice329.value='150';addProdLine329();createBill328()`); await tick();
+    check('V3.29 product-only bill created (150)', w.eval(`(()=>{const b=db.bills[2];return b&&b.lines.length===1&&b.lines[0].kind==='product'&&billTotals328(b).total===150})()`));
+    w.eval(`openBillDetail328(db.bills[2].id);openBillLineEdit329(db.bills[2].lines[0].id);leBilled329.value='200';leDue329.value='200';saveBillLineEdit329()`); await tick();
+    check('V3.29 line edit raises the price', w.eval(`billTotals328(db.bills[2]).total===200`));
+    w.eval(`openBillPay328('来访者');bpAmount328.value='200';saveBillPay328()`); await tick();
+    w.eval(`reopenBill329();openBillLineEdit329(db.bills[2].lines[0].id);leBilled329.value='150';leDue329.value='150';saveBillLineEdit329()`); await tick();
+    check('V3.29 paid floor refuses a line edit below settled', w.eval(`billTotals328(db.bills[2]).total===200&&db.bills[2].status==='未结清'`));
+    w.eval(`cancelBill329()`); await tick();
+    check('V3.29 cancel refused while payments are active', w.eval(`db.bills[2].status`) === '未结清');
+    w.eval(`voidBillPay328(db.bills[2].payments[0].id);cancelBill329()`); await tick();
+    check('V3.29 cancel succeeds after voiding payments', w.eval(`db.bills[2].status`) === '已取消');
+    // Bill D: per-line insurance payment with write-off
+    w.eval(`openBillNew328('cC29')`); await tick();
+    w.eval(`document.querySelectorAll('#bnLines328 .bn-check').forEach(c=>{c.checked=c.dataset.sid==='sC2'});document.querySelector('#bnLines328 .bn-due[data-sid="sC2"]').value='100';createBill328()`); await tick();
+    const billD = w.eval(`db.bills[3].id`);
+    w.eval(`openBillDetail328('${billD}');openBillPay328('保险')`); await tick();
+    w.eval(`(()=>{const lid=db.bills[3].lines[0].id;document.querySelector('.ip-paid[data-lid="'+lid+'"]').value='150';document.querySelector('.ip-wo[data-lid="'+lid+'"]').value='50'})();saveInsPay329()`); await tick();
+    check('V3.29 per-line insurance + write-off math (balance = client share 100)', w.eval(`(()=>{const t=billTotals328(db.bills[3]);return t.paidIns===150&&t.writeOff===50&&t.balance===100&&t.insBalance===0})()`));
+    w.eval(`openBillPay328('来访者');bpAmount328.value='100';saveBillPay328()`); await tick();
+    check('V3.29 bill completes after client share is paid', w.eval(`db.bills[3].status`) === '已结清');
+    check('V3.29 cancelled bill sessions return to unbilled', w.eval(`unbilled328('cC29').length`) === 0);
+    w.eval(`viewClient('cC29')`); await tick();
+    check('V3.29 chart shows the billing overview card', !!w.document.getElementById('billOverviewCard329'));
+    w.eval(`db.bills=[];db.credits=[];db.clients=db.clients.filter(c=>c.id!=='cC29');db.sessions=db.sessions.filter(s=>s.clientId!=='cC29');save()`);
+  } catch (e) { console.error('V329 TEST ERROR', e); check('V3.29.0 block completed without exception', false); }
+
   // ===== V3.28.0 TESTS: cloud ports (client billing / fee agreement / insurance + Ivy) =====
   try {
     w.eval(`db.clients.push({id:'cB28',name:'账单测试',status:'进行中',caseType:'个人咨询',defaultFee:'300',tags:[],memberIds:[],checklist:{},plan:{}});db.sessions.push({id:'sB1',clientId:'cB28',date:'2026-11-02',duration:'45',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-11-02T10:00:00'});db.sessions.push({id:'sB2',clientId:'cB28',date:'2026-11-09',duration:'45',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-11-09T10:00:00'});save()`);

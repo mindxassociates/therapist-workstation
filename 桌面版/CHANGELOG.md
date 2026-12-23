@@ -1,4 +1,18 @@
 # 变更日志
+## V3.29.0 - 2026-12-23
+
+账单采纳补全：把云端 v105 的账单资金模型补进单机版（适配单机数据模型）。
+
+- 资金口径升级（billTotals328 重定义，后续脚本覆盖）：新增 paidCredit（信用额付款，计入来访者侧）与 writeOff（逐行核销）；balance = max(0, 总额 − 来访者付款 − 信用额 − 保险付款 − 核销)；clientBalance 只扣来访者付款与信用额；insBalance 扣保险付款与核销。billSync328 尊重 forceOpen（重新打开）与 已取消；billedIds328 排除已取消账单（会谈回到未出账）。
+- 产品 / 会谈外行：lines 新增 kind='product'（sessionId 空）；新建账单对话框注入产品区（预设按钮按 nonSessionRate329 = 个人咨询费 ÷ 4 计价，无费率时给说明；自定义名称+价格）；零星会谈时产品行可单独成账（createBill328 包装分流）；详情页「+ 添加行」同样支持预设/目录/自定义。
+- 行编辑：详情页逐行 编辑 / 移除（包装 renderBillDetail328 注入控件与操作行）；已付下限守卫 settled = 来访者付款 + 信用额 + 保险付款 + 核销，改价/移除后总额低于 settled 一律拒绝并说明。
+- 逐行保险付款：openBillPay328 包装——「保险」走新逐行表（每行 paid/writeOff 输入，cap = billed − clientDue − 已分配，超限整单拒绝；write-off-only 可存），付款行存 allocs + ref；「来访者」在 clientBalance 为 0 时给说明弹窗而非表单。列表页包装注入「核销」列。
+- 信用额：db.credits 新集合 {clientId, amount, remaining, sourcePaymentId, sourceBillId, voidedAt}；saveBillPay328 包装按付款前 clientBalance 计算 excess 铸造（仅来访者付款）；createBill328 包装在建账单后 FIFO 自动抵扣（applyCredits329，生成 kind='信用额' 付款行）；voidBillPay328 包装处理两类联动——源付款在信用额已被部分使用时拒绝作废、未使用时连带作废信用额，抵扣行作废则返还 remaining（上限 amount）。未出账页与新建账单、档案概览三处可见可用信用额。
+- 账单操作：编辑（到期日/备注）、取消（无有效付款才可，会谈回未出账）、重新打开（forceOpen，下一次付款/作废清除覆盖、恢复自动结清判定）。
+- 档案账单概览卡：汇总该来访者未结清账单的来访者/保险待收、信用额与逾期金额，跳转收费页（云端的按来访者过滤列表未移植，单机账单量小、整页即达）。
+- 未移植（明确）：Good Faith Estimate——按 Tim 2026-12-23 定规，GFE 由 Ivy Pay 承担，本应用不做、不预留任何入口；保险付款附件上传（以参考号字段替代，与云端口径一致）；对账单（Statements）、超级账单独立文档、账单洞察报表（云端本轮亦未做）。
+- 回归测试：冒烟新增 V3.29 断言 14 条（费率推导、超付铸信用额、FIFO 自动抵扣、源付款作废拒绝、产品单成账、行编辑与已付下限、取消守卫与取消成功、逐行保险+核销口径、结清、档案概览卡）。总计 525/525 通过，双语审计 CLEAN。
+
 ## V3.28.0 - 2026-12-23
 
 云端版三项改进移植到单机版（按单机数据模型与既有界面习惯适配，非照搬）。
