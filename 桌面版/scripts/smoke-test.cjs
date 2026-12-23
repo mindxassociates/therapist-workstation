@@ -1539,12 +1539,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.1');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.27.2');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.1');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.27.2');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1624,11 +1624,41 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.27.1 nav parents keep exactly one icon after repeated decorate + toggles', w.eval(`[...document.querySelectorAll('.nav-parent')].every(b=>b.querySelectorAll('.nav-ico').length===1)`));
     check('V3.27.1 nav view buttons keep exactly one icon', w.eval(`[...document.querySelectorAll('nav button[data-view]')].every(b=>b.querySelectorAll('.nav-ico').length===1)`));
     check('V3.27.1 no nav icon carries the label class', w.eval(`![...document.querySelectorAll('nav .nav-ico')].some(x=>x.classList.contains('nav-txt'))`));
-    check('V3.27.1 nav parent labels intact in EN', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === 'Notes|Practice management|System settings');
+    check('V3.27.1 nav parent labels intact in EN', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === 'Notes|Practice management');
     w.eval(`setUiLang('zh')`);
-    check('V3.27.1 nav parent labels intact in ZH', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === '记录|执业管理|系统设置');
+    check('V3.27.1 nav parent labels intact in ZH', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === '记录|执业管理');
     w.eval(`setUiLang('en')`);
   } catch (e) { console.error('V3271 TEST ERROR', e); check('V3.27.1 block completed without exception', false); }
+
+  /* ---------- V3.27.2: duplicate element ids (group/goal dialogs, import inputs) ---------- */
+  try {
+    check('V3.27.2 no duplicate element ids in document', w.eval(`(()=>{const m={};document.querySelectorAll('[id]').forEach(e=>m[e.id]=(m[e.id]||0)+1);return Object.values(m).every(n=>n===1)})()`));
+    check('V3.27.2 backup restore input is the sole importFile and clickable', w.eval(`document.querySelectorAll('#importFile').length===1 && document.getElementById('importFile').accept==='.json' && typeof window.importFile.click==='function'`));
+    check('V3.27.2 CSV import input has its own id', w.eval(`!!document.getElementById('csvImportFile') && document.getElementById('csvImportFile').accept.includes('.csv')`));
+    const grpBefore = w.eval(`db.groups.length`);
+    w.eval(`openGroup()`);
+    w.document.getElementById('gName').value = '回归测试团体';
+    w.document.getElementById('grpStatus').value = '筹备中';
+    await w.eval(`saveGroup()`); await tick();
+    check('V3.27.2 group status choice in dialog is saved', w.eval(`db.groups.length`) === grpBefore + 1 && w.eval(`db.groups[db.groups.length-1].status`) === '筹备中');
+    const grpId = w.eval(`db.groups[db.groups.length-1].id`);
+    w.eval(`openGroup(${JSON.stringify(grpId)})`);
+    w.document.getElementById('grpStatus').value = '已结束';
+    await w.eval(`saveGroup()`); await tick();
+    check('V3.27.2 editing group status updates in place', w.eval(`db.groups.length`) === grpBefore + 1 && w.eval(`db.groups.find(g=>g.id===${JSON.stringify(grpId)}).status`) === '已结束');
+    w.eval(`openGoal()`);
+    w.document.getElementById('gClient').value = w.eval(`db.clients[0].id`);
+    w.document.getElementById('gTitle').value = '回归测试目标';
+    w.document.getElementById('gStatus').value = '已完成';
+    w.eval(`saveGoal()`); await tick();
+    check('V3.27.2 goal status choice in dialog is saved', w.eval(`db.goals[db.goals.length-1].status`) === '已完成');
+    check('V3.27.2 system nav section flattened to a top-level settings button', w.eval(`!document.querySelector('[data-nav-section="system"]') && !!document.querySelector('nav > button[data-view="settings"]') && document.querySelectorAll('.nav-parent').length===2`));
+    w.eval(`openFormTpl()`);
+    check('V3.27.2 rich-text editor is a static full-width block outside the checkbox row', w.eval(`!!document.getElementById('ftRich') && !document.getElementById('ftRich').closest('.row')`));
+    check('V3.27.2 rich-text editor is taller', w.eval(`getComputedStyle(document.getElementById('ftRich')).minHeight`) === '200px');
+    check('V3.27.2 field rows use the grid without repeated labels', w.eval(`!!document.querySelector('.ft-field-head') && [...document.querySelectorAll('.ft-field-row')].every(r=>r.querySelectorAll(':scope > div > label').length===0)`));
+    w.eval(`formTplDialog.close()`);
+  } catch (e) { console.error('V3272 TEST ERROR', e); check('V3.27.2 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);
