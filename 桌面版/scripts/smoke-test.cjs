@@ -1541,12 +1541,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.29.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.30.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.29.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.30.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1703,6 +1703,67 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.29 chart shows the billing overview card', !!w.document.getElementById('billOverviewCard329'));
     w.eval(`db.bills=[];db.credits=[];db.clients=db.clients.filter(c=>c.id!=='cC29');db.sessions=db.sessions.filter(s=>s.clientId!=='cC29');save()`);
   } catch (e) { console.error('V329 TEST ERROR', e); check('V3.29.0 block completed without exception', false); }
+
+  // ===== V3.30.0 TESTS: ten new measures (scoring + delivery modes + risk hooks) =====
+  try {
+    const S = (scale, ans) => w.eval(`scoreAssessment('${scale}', ${JSON.stringify(ans)})`);
+    check('V3.30 Y-BOCS all 2s = 20 moderate with subtotals', (() => { const r = S('Y-BOCS', Array(10).fill(2)); return r.total === 20 && r.severity === '中度' && r.detail.includes('强迫思维 10'); })());
+    check('V3.30 Y-BOCS 32 = extreme band edge', S('Y-BOCS', [4, 4, 4, 4, 4, 4, 4, 4, 0, 0]).severity === '极重度');
+    check('V3.30 Y-BOCS 7 = subclinical band edge', S('Y-BOCS', [1, 1, 1, 1, 1, 1, 1, 0, 0, 0]).severity === '亚临床');
+    check('V3.30 MDQ positive screen (7 symptoms + co-occur + moderate)', (() => { const a = Array(17).fill(0); for (let i = 0; i < 7; i++) a[i] = 1; a[13] = 1; a[14] = 2; const r = S('MDQ', a); return r.total === 7 && r.severity === '筛查阳性'; })());
+    check('V3.30 MDQ negative when impairment below moderate', (() => { const a = Array(17).fill(0); for (let i = 0; i < 9; i++) a[i] = 1; a[13] = 1; a[14] = 1; const r = S('MDQ', a); return r.total === 9 && r.severity === '筛查阴性' && r.detail.includes('造成的问题未达中度'); })());
+    check('V3.30 SUD 1 = criteria not met, 3 = mild, 6 = severe', S('SUD', [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).severity === '不符合诊断标准' && S('SUD', [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]).severity === '轻度' && S('SUD', [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]).severity === '重度');
+    check('V3.30 SMSAD average rounding (25 -> severe, 20 -> moderate)', S('SMSAD', [3, 3, 3, 3, 3, 2, 2, 2, 2, 2]).severity === '重度' && S('SMSAD', Array(10).fill(2)).severity === '中度');
+    check('V3.30 EPDS reverse scoring: all index 0 = 21 with item-10 flag', (() => { const r = S('EPDS', Array(10).fill(0)); return r.total === 21 && r.flag === true; })());
+    check('V3.30 EPDS zero case has no flag', (() => { const r = S('EPDS', [0, 0, 3, 0, 3, 3, 3, 3, 3, 3]); return r.total === 0 && r.flag === false; })());
+    check('V3.30 EPDS 13 = probable depression band edge', (() => { const r = S('EPDS', [3, 2, 1, 1, 2, 2, 2, 2, 2, 3]); return r.total === 13 && r.severity === '很可能存在抑郁'; })());
+    check('V3.30 FAS reverse items 4/10 (all 0 = 18, all 4 = 42 extreme)', S('FAS', Array(10).fill(0)).total === 18 && S('FAS', Array(10).fill(4)).total === 42 && S('FAS', Array(10).fill(4)).severity === '极度疲劳');
+    check('V3.30 LEC-5 score is the direct-exposure count', (() => { const a = Array(17).fill(5); a[0] = 0; a[1] = 0; a[2] = 0; a[3] = 1; const r = S('LEC-5', a); return r.total === 3 && r.detail.includes('直接经历 3 类') && r.detail.includes('目睹 1 类'); })());
+    check('V3.30 CAS bands (13 minimal, 14 mild, 21 moderate, 42 severe)', S('CAS', [...Array(13).fill(1), ...Array(8).fill(0)]).severity === '极轻微' && S('CAS', [...Array(14).fill(1), ...Array(7).fill(0)]).severity === '轻度' && S('CAS', Array(21).fill(1)).severity === '中度' && S('CAS', Array(21).fill(2)).severity === '重度');
+    check('V3.30 C-SSRS stratification (low/moderate/high/none)', S('C-SSRS', [1, 0, 0, 0, 0, 0]).total === 1 && S('C-SSRS', [0, 1, 1, 0, 0, 0]).total === 2 && S('C-SSRS', [0, 1, 0, 1, 0, 0]).total === 3 && S('C-SSRS', [0, 1, 0, 1, 0, 0]).flag === true && S('C-SSRS', Array(6).fill(0)).total === 0);
+    check('V3.30 SWLS bands (35 extremely satisfied, 20 neutral, 5 extremely dissatisfied)', S('SWLS', Array(5).fill(6)).total === 35 && S('SWLS', Array(5).fill(6)).severity === '非常满意' && S('SWLS', Array(5).fill(3)).total === 20 && S('SWLS', Array(5).fill(3)).severity === '中立' && S('SWLS', Array(5).fill(0)).severity === '非常不满意');
+    check('V3.30 all ten scales offered in the assessment dialog', w.eval(`['Y-BOCS','MDQ','SUD','SMSAD','EPDS','FAS','LEC-5','CAS','C-SSRS','SWLS'].every(c=>[...document.getElementById('aScale').options].some(o=>o.value===c))`));
+    check('V3.30 bundle/ad hoc sets exclude C-SSRS and SUD', w.eval(`!BUNDLE330.includes('C-SSRS') && !BUNDLE330.includes('SUD') && BUNDLE330.length===12`));
+    // Bundle toggles at client creation persist per client + create assignments
+    w.eval(`openClient()`); await tick();
+    w.document.getElementById('cName').value = '量表测试来访者';
+    w.eval(`document.querySelector('.c-bundle330[value="Y-BOCS"]').checked=true;document.querySelector('.c-bundle330[value="EPDS"]').checked=true;document.querySelector('.c-bundle330[value="C-SSRS"]')===null`);
+    check('V3.30 client dialog has no C-SSRS bundle toggle', w.eval(`document.querySelector('.c-bundle330[value="C-SSRS"]')===null && document.querySelector('.c-bundle330[value="SUD"]')===null`));
+    w.eval(`saveClient()`); await flush();
+    const cid330 = w.eval(`db.clients.find(c=>c.name==='量表测试来访者').id`);
+    check('V3.30 bundle toggles persisted on the client', w.eval(`JSON.stringify(db.clients.find(c=>c.id==='${cid330}').onboardingMeasures)`) === JSON.stringify(['Y-BOCS', 'EPDS']));
+    check('V3.30 bundle created two assigned intake-packet records', w.eval(`db.measureAssignments.filter(a=>a.clientId==='${cid330}'&&a.mode==='登记包'&&a.status==='已指派').length`) === 2);
+    w.eval(`openClient('${cid330}')`); await tick();
+    check('V3.30 bundle toggles re-check on reopen (persist per client)', w.eval(`document.querySelector('.c-bundle330[value="Y-BOCS"]').checked && document.querySelector('.c-bundle330[value="EPDS"]').checked && !document.querySelector('.c-bundle330[value="FAS"]').checked`));
+    w.eval(`clientDialog.close()`);
+    // Ad hoc assignment (FAS), then completion via recording the measure
+    w.eval(`showView('assessments');renderAssessments()`); await tick();
+    w.eval(`openMeasureAssign330();document.getElementById('maClient330').value='${cid330}';document.getElementById('maScale330').value='FAS';saveMeasureAssign330()`); await tick();
+    check('V3.30 ad hoc assignment recorded as assigned', w.eval(`db.measureAssignments.some(a=>a.clientId==='${cid330}'&&a.scale==='FAS'&&a.mode==='临时指派'&&a.status==='已指派')`));
+    check('V3.30 ad hoc dialog offers no C-SSRS/SUD', w.eval(`[...document.getElementById('maScale330').options].every(o=>o.value!=='C-SSRS'&&o.value!=='SUD')`));
+    const answerAll = (val) => w.eval(`(()=>{const names=[...new Set([...document.querySelectorAll('#aItems input[type=radio]')].map(r=>r.name))];names.forEach(n=>{const r=document.querySelector('input[name="'+n+'"][value="${val}"]');if(r)r.checked=true})})()`);
+    w.eval(`openAssessment('','${cid330}');aScale.value='FAS';assessmentDialog.dataset.answers='[]';renderAssessmentItems()`); await tick();
+    answerAll(0);
+    w.eval(`saveAssessment()`); await tick(); await flush();
+    check('V3.30 recording FAS completes the ad hoc assignment', w.eval(`db.measureAssignments.find(a=>a.clientId==='${cid330}'&&a.scale==='FAS').status`) === '已完成');
+    check('V3.30 FAS assessment stored with total 18', w.eval(`db.assessments.some(a=>a.clientId==='${cid330}'&&a.scale==='FAS'&&a.total===18)`));
+    // EPDS item 10 -> risk flag on the client
+    w.eval(`openAssessment('','${cid330}');aScale.value='EPDS';assessmentDialog.dataset.answers='[]';renderAssessmentItems()`); await tick();
+    answerAll(0);
+    w.eval(`saveAssessment()`); await tick(); await flush();
+    check('V3.30 EPDS item 10 raises a client risk flag', w.eval(`(db.clients.find(c=>c.id==='${cid330}').riskFlags||[]).some(f=>f.note==='EPDS 第 10 题：3')`));
+    check('V3.30 EPDS bundle assignment completed by the recording', w.eval(`db.measureAssignments.find(a=>a.clientId==='${cid330}'&&a.scale==='EPDS').status`) === '已完成');
+    // C-SSRS: Q2=No skips Q3-Q5; high risk raises a flag
+    w.eval(`openAssessment('','${cid330}');aScale.value='C-SSRS';assessmentDialog.dataset.answers='[]';renderAssessmentItems()`); await tick();
+    w.eval(`(()=>{const set=(n,v)=>{const r=document.querySelector('input[name="aq'+n+'"][value="'+v+'"]');r.checked=true};set(0,1);set(1,0);cssrsSkip330()})()`);
+    check('V3.30 C-SSRS Q2=No disables and zeroes Q3-Q5', w.eval(`document.querySelector('input[name="aq2"]').disabled && document.querySelector('input[name="aq2"][value="0"]').checked`));
+    w.eval(`(()=>{const set=(n,v)=>{const r=document.querySelector('input[name="aq'+n+'"][value="'+v+'"]');r.disabled=false;r.checked=true};set(1,1);set(3,1);set(5,0)})()`);
+    w.eval(`saveAssessment()`); await tick(); await flush();
+    check('V3.30 C-SSRS high risk stored as score 3 and flagged on the client', w.eval(`db.assessments.some(a=>a.clientId==='${cid330}'&&a.scale==='C-SSRS'&&a.total===3&&a.flag) && (db.clients.find(c=>c.id==='${cid330}').riskFlags||[]).some(f=>f.note.includes('C-SSRS 高风险'))`));
+    w.eval(`viewClient('${cid330}')`); await tick();
+    check('V3.30 chart shows the intake-packet measures card', !!w.document.getElementById('bundleCard330'));
+    w.eval(`db.clients=db.clients.filter(c=>c.id!=='${cid330}');db.assessments=db.assessments.filter(a=>a.clientId!=='${cid330}');db.measureAssignments=[];save()`);
+  } catch (e) { console.error('V330 TEST ERROR', e); check('V3.30.0 block completed without exception', false); }
 
   // ===== V3.28.0 TESTS: cloud ports (client billing / fee agreement / insurance + Ivy) =====
   try {
