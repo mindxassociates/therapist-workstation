@@ -1541,12 +1541,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.30.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.31.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.30.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.31.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1764,6 +1764,50 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.30 chart shows the intake-packet measures card', !!w.document.getElementById('bundleCard330'));
     w.eval(`db.clients=db.clients.filter(c=>c.id!=='${cid330}');db.assessments=db.assessments.filter(a=>a.clientId!=='${cid330}');db.measureAssignments=[];save()`);
   } catch (e) { console.error('V330 TEST ERROR', e); check('V3.30.0 block completed without exception', false); }
+
+  // ===== V3.31.0 TESTS: sessions-borrow batch port (ics / defaults / statements / late fee / addendums / feedback / guardian / import) =====
+  try {
+    w.eval(`db.clients.push({id:'cC31',name:'移植测试',status:'进行中',caseType:'其他',start:'2026-12-01',dob:'',tags:[],memberIds:[],checklist:{},plan:{}});save()`);
+    check('V3.31 ics text carries start + summary', w.eval(`icsText331({id:'eics1',date:'2027-01-05',time:'14:00',endTime:'14:50',title:'心理咨询',timezone:'Asia/Shanghai'}).includes('DTSTART;TZID=Asia/Shanghai:20270105T140000')`));
+    w.eval(`db.settings.lateFeeAmt331=150;db.settings.noShowFeeAmt331=200;db.settings.lateFeeDefault331=false;save()`);
+    w.eval(`db.events.push({id:'ev31a',clientId:'cC31',date:todayLocal(),time:'23:59',type:'心理咨询',title:'心理咨询',status:'已确认',lateFeeOk:true,mode:'视频',kind:'咨询会谈'});save()`);
+    w.eval(`openEvent('ev31a')`); await tick();
+    check('V3.31 event extras mounted (fee checkbox + ics)', !!w.document.getElementById('evExtra331') && w.document.getElementById('eLateFee331').checked === true);
+    w.eval(`eStatus.value='迟到取消';saveEvent()`); await tick();
+    check('V3.31 late cancel inside 24h auto-bills the fee once', w.eval(`(()=>{const ev=db.events.find(x=>x.id==='ev31a');const bs=db.bills.filter(b=>b.clientId==='cC31'&&(b.lines||[]).some(l=>l.eventId==='ev31a'));return bs.length===1&&bs[0].lines[0].billed===150&&!!ev.lateFeeCharged})()`));
+    w.eval(`openEvent('ev31a');eStatus.value='已确认';saveEvent()`); await tick();
+    w.eval(`openEvent('ev31a');eStatus.value='迟到取消';saveEvent()`); await tick();
+    check('V3.31 re-cancelling does not double-charge', w.eval(`db.bills.filter(b=>b.clientId==='cC31'&&(b.lines||[]).some(l=>l.eventId==='ev31a')).length`) === 1);
+    w.eval(`db.events.push({id:'ev31b',clientId:'cC31',date:todayLocal(),time:'10:00',type:'心理咨询',title:'心理咨询',status:'已确认',lateFeeOk:true,mode:'视频',kind:'咨询会谈'});save()`);
+    w.eval(`openEvent('ev31b');eStatus.value='爽约';saveEvent()`); await tick();
+    check('V3.31 no-show auto-bills the no-show fee', w.eval(`db.bills.some(b=>b.clientId==='cC31'&&(b.lines||[]).some(l=>l.eventId==='ev31b'&&l.billed===200))`));
+    w.eval(`db.events.push({id:'ev31c',clientId:'cC31',date:todayLocal(),time:'23:59',type:'初步咨询',title:'初步咨询',status:'已确认',lateFeeOk:true,mode:'视频',kind:'咨询会谈'});save()`);
+    w.eval(`openEvent('ev31c');eStatus.value='迟到取消';saveEvent()`); await tick();
+    check('V3.31 initial consult is never charged', w.eval(`!db.bills.some(b=>(b.lines||[]).some(l=>l.eventId==='ev31c'))`));
+    w.eval(`openEvent('ev31b');eFbRating331.value='5';eFbText331.value='很有帮助';saveEvent()`); await tick();
+    check('V3.31 feedback recorded on the appointment', w.eval(`(()=>{const ev=db.events.find(x=>x.id==='ev31b');return ev.feedback&&ev.feedback.rating===5&&ev.feedback.text==='很有帮助'})()`));
+    w.eval(`db.sessions.push({id:'sn31',clientId:'cC31',date:'2026-12-01',duration:'50',mode:'视频',recordMode:'详细',focus:'原始内容',updates:'',work:'',response:'',plan:'',next:'',signedAt:'2026-12-01T12:00:00',createdAt:'2026-12-01T11:00:00'});save()`);
+    w.eval(`openSession('sn31')`); await tick(); await tick();
+    check('V3.31 addendum box shows on a signed note', w.eval(`document.getElementById('sessAdd331').style.display`) !== 'none');
+    w.eval(`sessAddText331.value='补充：已电话随访';addAddendum331()`); await tick();
+    check('V3.31 addendum appended, original untouched', w.eval(`(()=>{const s=db.sessions.find(x=>x.id==='sn31');return s.addendums.length===1&&s.addendums[0].text.includes('电话随访')&&s.focus==='原始内容'})()`));
+    w.eval(`openClient('cC31')`); await tick();
+    w.eval(`cIsMinor331.checked=true;cGuardName331.value='王妈妈';cGuardRel331.value='母亲';cGuardContact331.value='guardian@example.com';saveClient()`); await tick();
+    check('V3.31 guardian fields saved on the client', w.eval(`(()=>{const c=db.clients.find(x=>x.id==='cC31');return c.isMinor===true&&c.guardianName==='王妈妈'&&c.guardianRelation==='母亲'})()`));
+    w.eval(`viewClient('cC31')`); await tick();
+    check('V3.31 chart shows the guardian card', !!w.document.getElementById('guardianCard331'));
+    w.eval(`db.services.push({id:'sv31',name:'深度放松训练',kind:'服务',duration:'50',fee:'260',note:'',code:''});db.clients.push({id:'cD31',name:'默认服务测试',status:'进行中',caseType:'其他',defaultServiceId:'sv31',start:'2026-12-01',dob:'',tags:[],memberIds:[],checklist:{},plan:{}});db.sessions.push({id:'sD31',clientId:'cD31',date:'2026-12-05',duration:'50',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-12-05T10:00:00'});save()`);
+    w.eval(`showView('finance');openBillNew328('cD31')`); await tick();
+    check('V3.31 client default service pre-fills the bill line price', w.eval(`Number(document.querySelector('#bnLines328 .bn-billed').value)`) === 260);
+    w.eval(`document.getElementById('billNewDialog328').close()`);
+    w.eval(`openStatement331('cC31')`); await tick();
+    w.eval(`genStatement331()`); await tick();
+    check('V3.31 statement generated from bills and logged', w.eval(`db.statements.some(s=>s.clientId==='cC31') && document.getElementById('stmtBody331').innerHTML.includes('移植测试')`));
+    w.eval(`csvMapV318=null;importRows=[['姓名','出生日期','联系方式'],['导入丙','1990-01-02','13800000000'],['','1990-01-01',''],['导入丙','1990-01-02','13900000000'],['导入丁','not-a-date','']];renderImportPreview();doImportClients()`);
+    check('V3.31 import preview shows validation summary', w.eval(`document.getElementById('importPreview').textContent.includes('导入前校验')`));
+    check('V3.31 import skips invalid + duplicate rows', w.eval(`db.clients.filter(c=>c.name==='导入丙').length===1 && !db.clients.some(c=>c.name==='导入丁')`));
+    w.eval(`db.clients=db.clients.filter(c=>!['cC31','cD31'].includes(c.id));db.events=db.events.filter(e=>e.clientId!=='cC31');db.bills=db.bills.filter(b=>b.clientId!=='cC31');db.sessions=db.sessions.filter(s=>s.id!=='sn31'&&s.id!=='sD31');db.services=db.services.filter(s=>s.id!=='sv31');db.statements=[];db.clients=db.clients.filter(c=>c.name!=='导入丙');save()`);
+  } catch (e) { console.error('V331 TEST ERROR', e); check('V3.31.0 block completed without exception', false); }
 
   // ===== V3.28.0 TESTS: cloud ports (client billing / fee agreement / insurance + Ivy) =====
   try {
