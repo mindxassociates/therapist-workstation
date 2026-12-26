@@ -1,4 +1,22 @@
 # 变更日志
+## V3.32.0 - 2026-12-26
+
+界面整体改版、个性化（快捷方式/头像/问候）、表单编辑器重排、模块精简与正确性清扫。
+
+- 界面改版：深色侧边栏（var(--nav) 底色、白字、选中态内嵌白条、顶部搜索框深色内嵌）、顶栏与主按钮保持品牌色 #4A778B、正文 15.5px、页标题 24px、卡片 12px 圆角 1px 细边、对话框 14px 圆角、统计数字 30px/700；深色主题下问候 blob 降透明度。CSS 在 <style id="v332css">，逻辑在尾部 332 脚本块。
+- 模块精简（仅 UI，数据保留）：purgeModules332 移除 quicknotes/supervision 的 nav 与收藏按钮、今日页「写随手记」快捷按钮、QJ_VIEWS 两条目、全局搜索的「随手记」分组；showView 对两 view 重定向 dashboard；openEvent 包装移除 #evFeedback331（V3.31 会谈反馈整区），存储字段 feedbackReq/feedback 留在数据里不动。旧断言随之更新：快捷操作按钮数 3→2、V3.31 反馈用例改为断言反馈区不存在、V3.8 EN 导航用例改为断言 supervision 入口已移除。
+- 内置模板英文正文：TPL_EN_332 含全部 20 个内置模板的英译（占位符统一 []，危机模板保留 12356 与 110/120 的英文表述）；applyTemplate 包装在 EN 模式且模板为 builtin 时临时换入英文字段、插入后 finally 恢复存储原文。实机发现的「英文版模板正文仍是中文」即此修复。
+- 侧边栏快捷方式：db.settings.shortcuts332 [{id,name,url,icon}]，随备份走；侧边栏「快捷入口」区段（段头小「+」），点击经 desktopDB.openExternal 用系统默认浏览器打开（无协议自动补 https://）；编辑对话框含图标网格（26 个 feather 风内联 SVG、currentColor）与三个预设 chips——帮助中心预填网址 https://care.mindx.us/the-clinician-os-help-center，安全信息/我的初步咨询因部署地址无法确证只填名称与图标、网址留空待粘贴（对话框内有明示）。支持改名/换图标/上移/下移/删除，默认不预置任何条目。
+- 个人头像：db.settings.avatars332[username]=dataURL，随备份走，并镜像到 pref 键 avatar332:<username> 供锁屏（数据库未解锁时）读取；设置页「个人头像」卡上传 JPG/PNG → 裁剪对话框（canvas 264 显示、拖动定位+滑杆缩放、圆形预览）→ 存 256×256 JPEG；登录/锁屏页在姓名上方显示圆形头像，顶栏账户名旁与安全页同步显示；可更换/移除。
+- 今日页问候与节日：renderGreeting332 注入今日页首位；时段问候（早上好/下午好/晚上好，EN 为 Good morning/afternoon/evening）+ 显示名，CSS transform/opacity 轻量动画并尊重 prefers-reduced-motion；节日表 = 美国联邦假日（固定+浮动计算）+ 中国传统节日内置日期表（2025–2028 共 20 条：春节/除夕/清明/端午/中秋），四种 SVG 图案（灯笼/月亮/叶子/星光），开关 db.settings.holidayAccent332（默认开，在设置页头像卡内）。全程离线零网络请求。
+- 记录补充进导出：exportSessionBlock 包装在记录块末尾追加「记录补充」段（时间+正文）；记录包导出在字段循环后同样渲染 addendums。
+- 快速跳转扩围：renderQJ 包装追加量表记录（按来访者名/量表名/日期匹配，上限 3，点击 openAssessment 打开）与记录标题（summary/content 首行/focus 等派生标题匹配，上限 3，点击 openSession 打开）。
+- 表单中心重排：mountForms332 把 #forms 换成三页签骨架（表单/分发记录/内部文件），showView('forms') 时惰性挂载；renderForms/setFormsTab 加兼容包装（arch→内部文件、tpl→表单）；分类段复用 FORM_CATS_V310，分段控件「我的表单 | 系统模板」（内置判定 = 14 个内置名 + __gen328 生成表单）；整页编辑器 #formEditor332（← 返回、···菜单 Preview/Clone/Archive/Permanently Remove、Settings、Print）；元素卡 + 元素编辑对话框共 14 种类型——**文件上传未做**：离线填写流无法真正存储文件，只存文件名是假装上传，故不提供该类型；富文本表单（同意书类）在编辑器内直接编辑正文；表单设置对话框含自动指派（saveClient 包装给新建来访者生成待填写记录）、必填、会签、默认；预览对话框双视图（来访者/咨询师）；openFormFill 整体替换以渲染新类型（header/divider/rich/group 为显示型，number/likert/slider/yesno 为输入型），保存仍走原 saveFormFill 的 .ff-in 收集（含 ffByGuardian331 行为）。renderForms332 改为只渲染当前页签（压力测试后优化）。
+- 正确性清扫：(a) MQ330 的 SWLS 中文第 3 条实际字节核对干净（无替换字符，此前疑虑为工具显示伪影）；(b) 尾部 331 三处繁体「來」改「来」（含词典键）；(c) 云端导入器新增 dateOnly327，会谈日期按导出时区归一化为 YYYY-MM-DD（与日程同法，此前存原始 ISO 时刻字符串）；(d) 导入报告把云端 Forms 板块列为 skipped-by-design（rep.formsSkipped），不再误报 unmapped；(e) 网页版备份兼容：importBackup 在无 finance 而有 finances 时映射（amount/received 转数字、已收→已收款、待收→待收款、微信支付→微信，映射后删除 finances 键）；此前探针报告的「恢复后 classList 渲染报错」已定位为探针自身调用了网页版视图名 showView('today')（桌面版无此视图）所致，桌面全部真实视图在恢复后渲染正常，非应用缺陷。
+- 大数据压力测试（独立脚本，jsdom 计时、慢于真实 WebView，仅作上限参考）：合成 500 来访者 / 5,000 会谈 / 5,000 日程 / 500 量表 / 300 账单 / 300 收费 / 300 任务，工作区 JSON 2.73 MB；全量保存约 1.7–2.0s、增量保存约 0.6–0.7s（整库 JSON 快照为既有架构，非本版引入）；renderAll 约 0.9–1.2s；各视图 0.8–1.7s；会谈列表分页 60 行、来访者列表 445 行（不含已归档筛选外）；全局搜索 59ms、快速跳转 74ms。唯一顺手优化：表单中心只渲染当前页签（2.5s→2.1s，jsdom 口径）。
+- 双语审计口径：audit-i18n.cjs 与 audit-i18n-full.cjs 的白名单按其既有原则（登录用户本人姓名属数据）补 nameDataOnly 规则——仅当字符串的全部中文内容就是登录用户显示名（问候行/姓名标签）或其单个字符（头像首字）时才豁免；UI 文案漏译仍照常报警。本版新增 UI 串已全部补词典（含表单与文档标题避开与导航「表单中心→Forms center」的词典键冲突，改用「表单与文档→Forms & Documents」）。
+- 冒烟 600/600（新增 V3.32 断言 30 条，含模块移除、英文模板、快捷方式 CRUD、头像存取、问候/节日表、补充进导出、QJ 扩围、导入器两修复、表单编辑器/元素/填写/自动指派、网页版收费映射）；双 i18n 审计双 CLEAN；grep localStorage = 0；Go build 通过；check-version 3.32.0。
+
 ## V3.31.0 - 2026-12-23
 
 云端 v115–v119「Sessions 借鉴批次」移植（八项）+ V3.30.0 文件结构修复。

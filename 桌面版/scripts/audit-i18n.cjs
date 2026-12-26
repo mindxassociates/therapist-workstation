@@ -106,7 +106,12 @@ const fakeInvoke = async (cmd, args = {}) => {
   const enDiffs = diff(S1, S3, 'EN-RT');
   // Whitelist: the pill's own label, the signed-in user's own name (data), and the
   // translated sentence that intentionally quotes the Chinese word in script titles.
-  const realLeaks = [...leaks.keys()].filter(t => t !== '中文' && !t.includes('（tester）') && !t.startsWith('Configure the message template'));
+  // Name-data rule: a string whose only CJK content is the signed-in user's own
+  // display name (greeting lines, name labels) — or a single character of it
+  // (avatar initial) — is data, not UI text, so it is by-design in both modes.
+  const dn = w.eval(`(typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.displayName) || ''`);
+  const nameDataOnly = t => { if (!dn) return false; if (t.length === 1 && dn.includes(t)) return true; return !/[一-鿿]/.test(t.split(dn).join('')); };
+  const realLeaks = [...leaks.keys()].filter(t => t !== '中文' && !t.includes('（tester）') && !t.startsWith('Configure the message template') && !nameDataOnly(t));
   console.log('\n=== RESULT:', realLeaks.length === 0 ? 'CLEAN (only by-design strings remain)' : 'LEAKS REMAIN');
   realLeaks.forEach(t => console.log('LEAK:', JSON.stringify(t.slice(0, 90))));
   process.exit(realLeaks.length === 0 ? 0 : 1);

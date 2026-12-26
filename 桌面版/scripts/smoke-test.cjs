@@ -543,7 +543,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
 
   // ---- V3.3.0: layout integrity + phrase panel UX + quick actions ----
   check('all view sections are direct children of main (no blank-page nesting)', [...w.document.querySelectorAll('section.view')].every((s) => s.parentElement.tagName === 'MAIN'));
-  check('dashboard quick actions present', w.document.querySelector('.quick-actions') !== null && w.document.querySelectorAll('.quick-actions button').length === 3);
+  check('dashboard quick actions present', w.document.querySelector('.quick-actions') !== null && w.document.querySelectorAll('.quick-actions button').length === 2);
   w.openSession('', liveClient); await tick();
   if (w.document.getElementById('phrasePanel').style.display === 'none') w.togglePhrasePanel(); await tick();
   const groupHeads = w.document.querySelectorAll('.phrase-group-head');
@@ -779,8 +779,9 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     st38 = savedState();
     check('V3.8 reminded flag persisted on the event', st38.events.find(e => e.id === remEvId).reminded === true);
     // --- forms: assign, fill, sign, print ---
-    w.eval("showView('forms')");
-    check('V3.8 forms view lists seeded templates', w.document.getElementById('formTplList').innerHTML.includes('来访者登记表'));
+    w.eval("showView('forms'); setFormsSeg332('system')");
+    check('V3.8 forms view lists seeded templates', w.document.getElementById('formsHome332').textContent.includes('来访者登记表'));
+    w.eval("setFormsSeg332('mine')");
     const tplId = w.eval('db.forms[0].id');
     w.eval("openFormAssign('" + tplId + "')");
     w.document.getElementById('faClient').value = cid38;
@@ -823,10 +824,10 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
         check('V3.8 ICS import parses event + matches client by name', added38 === 1 && !!impEv && impEv.clientId === cid38 && impEv.time === '14:00');
     // --- EN spot checks for the new views ---
     w.eval("setUiLang('en')"); await flush();
-    check('V3.8 EN nav shows Forms center + Supervision log', w.document.querySelector('[data-view="forms"]').textContent.includes('Forms center') && w.document.querySelector('[data-view="supervision"]').textContent.includes('Supervision log'));
-    w.eval("showView('forms')"); await flush();
-    check('V3.8 EN forms view renders in English', w.document.querySelector('#forms h2').textContent.includes('Forms center') && w.document.getElementById('formTplList').innerHTML.includes('Client intake form'));
-    w.eval("setUiLang('zh')"); await flush();
+    check('V3.8 EN nav shows Forms center (supervision nav removed in V3.32)', w.document.querySelector('[data-view="forms"]').textContent.includes('Forms center') && !w.document.querySelector('[data-view="supervision"]'));
+    w.eval("showView('forms'); setFormsSeg332('system')"); await flush();
+    check('V3.8 EN forms view renders in English', w.document.querySelector('#forms h2').textContent.includes('Forms & Documents') && w.document.getElementById('formsHome332').textContent.includes('Client intake form'));
+    w.eval("setFormsSeg332('mine'); setUiLang('zh')"); await flush();
   } catch (e) { console.error('V38 TEST ERROR', e); check('V3.8 block completed without exception', false); }
 
   // ================= V3.9 效率包 =================
@@ -946,9 +947,9 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`sessionDialog.close()`);
     // 7) forms tabs + categories + archived
     w.eval(`db.forms.push({id:'v310f1', name:'V310同意书', kind:'知情同意', fields:[{id:'ff1', label:'签名', type:'signature', options:[], required:true}], isDefault:true, isRequired:true}); db.forms.push({id:'v310f2', name:'V310旧表', kind:'登记表', fields:[], archived:true}); renderForms()`);
-    check('V3.10 forms grouped by category with badges', w.document.getElementById('formTplList').innerHTML.includes('知情同意') && w.document.getElementById('formTplList').innerHTML.includes('V310同意书') && w.document.getElementById('formTplList').innerHTML.includes('默认') && !w.document.getElementById('formTplList').innerHTML.includes('V310旧表'));
+    check('V3.10 forms grouped by category with badges', w.document.getElementById('formsHome332').textContent.includes('知情同意') && w.document.getElementById('formsHome332').textContent.includes('V310同意书') && w.document.getElementById('formsHome332').textContent.includes('默认') && !w.document.getElementById('formsHome332').textContent.includes('V310旧表'));
     w.eval(`setFormsTab('arch')`);
-    check('V3.10 archived forms in internal files tab', w.document.getElementById('formArchList').innerHTML.includes('V310旧表') && w.document.getElementById('formTplCard').style.display === 'none');
+    check('V3.10 archived forms in internal files tab', w.document.getElementById('formsFiles332').textContent.includes('V310旧表') && w.document.getElementById('formsHome332').style.display === 'none');
     w.eval(`setFormsTab('tpl')`);
     // 8) services / products with codes
     w.eval(`db.services.push({id:'v310p1', name:'V310报告撰写', code:'P01', kind:'产品', fee:200, duration:'', note:''}); setServiceKindTab('产品')`);
@@ -1541,12 +1542,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.31.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.32.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.31.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.32.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1784,8 +1785,8 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`db.events.push({id:'ev31c',clientId:'cC31',date:todayLocal(),time:'23:59',type:'初步咨询',title:'初步咨询',status:'已确认',lateFeeOk:true,mode:'视频',kind:'咨询会谈'});save()`);
     w.eval(`openEvent('ev31c');eStatus.value='迟到取消';saveEvent()`); await tick();
     check('V3.31 initial consult is never charged', w.eval(`!db.bills.some(b=>(b.lines||[]).some(l=>l.eventId==='ev31c'))`));
-    w.eval(`openEvent('ev31b');eFbRating331.value='5';eFbText331.value='很有帮助';saveEvent()`); await tick();
-    check('V3.31 feedback recorded on the appointment', w.eval(`(()=>{const ev=db.events.find(x=>x.id==='ev31b');return ev.feedback&&ev.feedback.rating===5&&ev.feedback.text==='很有帮助'})()`));
+    w.eval(`openEvent('ev31b');saveEvent()`); await tick();
+    check('V3.32 event dialog drops the V3.31 feedback zone', w.eval(`!document.getElementById('evFeedback331')`));
     w.eval(`db.sessions.push({id:'sn31',clientId:'cC31',date:'2026-12-01',duration:'50',mode:'视频',recordMode:'详细',focus:'原始内容',updates:'',work:'',response:'',plan:'',next:'',signedAt:'2026-12-01T12:00:00',createdAt:'2026-12-01T11:00:00'});save()`);
     w.eval(`openSession('sn31')`); await tick(); await tick();
     check('V3.31 addendum box shows on a signed note', w.eval(`document.getElementById('sessAdd331').style.display`) !== 'none');
@@ -1883,6 +1884,68 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`stageSummaryDialog.close()`);
   } catch (e) { console.error('V3273 TEST ERROR', e); check('V3.27.3 block completed without exception', false); }
   } catch (e) { console.error('V3272 TEST ERROR', e); check('V3.27.2 block completed without exception', false); }
+
+
+  // ===== V3.32.0 TESTS: redesign / module removal / EN templates / shortcuts / avatar / greeting+holidays / forms rework / importer fixes / QJ =====
+  try {
+    w.eval(`setUiLang('zh')`); await tick();
+    check('V3.32 nav drops quicknotes + supervision entries', w.eval(`!document.querySelector('[data-view="quicknotes"]') && !document.querySelector('[data-view="supervision"]')`));
+    check('V3.32 dashboard quick actions drop the quick-note button', w.eval(`![...document.querySelectorAll('#dashboard .quick-actions button')].some(b=>(b.getAttribute('onclick')||'').includes('openQuick'))`));
+    check('V3.32 quick-jump view list drops removed modules', w.eval(`!QJ_VIEWS.some(v=>v[0]==='quicknotes'||v[0]==='supervision')`));
+    w.eval(`db.quickNotes.push({id:'qn332',clientId:'',title:'速记三三二',body:'x',tags:[]});globalSearch.value='速记三三二';renderSearch()`);
+    check('V3.32 global search no longer surfaces quick notes', w.eval(`!document.getElementById('searchResults').textContent.includes('速记三三二')`));
+    w.eval(`openEvent('')`); await tick();
+    check('V3.32 event dialog has no feedback zone', w.eval(`!document.getElementById('evFeedback331')`));
+    w.eval(`eventDialog.close()`);
+    w.eval(`db.clients.push({id:'c332',name:'三三二来访',status:'进行中',caseType:'个人咨询',start:'2026-12-01',dob:'',tags:[],memberIds:[],checklist:{},plan:{}});db.sessions.push({id:'sn332',clientId:'c332',date:'2026-12-10',duration:'50',mode:'视频',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',content:'独特标题三三二\\n正文内容',summary:'',signedAt:'2026-12-10T12:00:00',addendums:[{at:'2026-12-20T10:00:00',text:'补充内容三三二'}],createdAt:'2026-12-10T12:00:00'});db.assessments.push({id:'as332',clientId:'c332',scale:'PHQ-9',date:'2026-12-01',total:12,severity:'中度',answers:[],detail:''});save()`);
+    check('V3.32 greeting card renders on Today with the time-of-day word', w.eval(`(()=>{const g=document.getElementById('greet332');return !!g&&g.textContent.includes(__greet332(new Date().getHours()))})()`));
+    check('V3.32 holiday table: CNY / Mid-Autumn / Christmas / Thanksgiving / null', w.eval(`__holiday332('2026-02-17').nameZh==='春节'&&__holiday332('2026-09-25').nameZh==='中秋节'&&__holiday332('2026-12-25').nameEn==='Christmas Day'&&__holiday332('2026-11-26').nameZh==='感恩节'&&__holiday332('2026-12-26')===null`));
+    check('V3.32 greet words by hour', w.eval(`__greet332(9)==='早上好'&&__greet332(14)==='下午好'&&__greet332(20)==='晚上好'`));
+    check('V3.32 session export includes addendums', w.eval(`(()=>{const s=db.sessions.find(x=>x.id==='sn332');const h=exportSessionBlock(s);return h.includes('记录补充')&&h.includes('补充内容三三二')})()`));
+    check('V3.32 client export includes addendums', w.eval(`exportClientHtml(db.clients.find(c=>c.id==='c332')).includes('补充内容三三二')`));
+    w.eval(`renderQJ('PHQ-9')`);
+    check('V3.32 quick jump finds measure records', w.eval(`qjItems.some(i=>i.t==='量表记录')`));
+    w.eval(`renderQJ('独特标题三三二')`);
+    check('V3.32 quick jump finds note titles', w.eval(`qjItems.some(i=>i.t==='记录标题')`));
+    w.eval(`setUiLang('en')`); await tick();
+    w.eval(`openSession('','c332');['sFocus','sUpdates','sWork','sResponse','sPlan','sNext'].forEach(id=>{document.getElementById(id).value=''});const t=db.templates.find(x=>x.name==='首次咨询 / 初始评估');sTemplate.value=t.id;applyTemplate(t.id)`);
+    check('V3.32 EN mode inserts the English template body', w.eval(`document.getElementById('sFocus').value.includes('Presenting concerns')`));
+    check('V3.32 stored template body stays Chinese', w.eval(`db.templates.find(x=>x.name==='首次咨询 / 初始评估').focus.includes('主诉问题')`));
+    w.eval(`sessionDialog.close();setUiLang('zh')`); await tick();
+    w.eval(`openShortcutDialog332('');scName332.value='安全信息';scUrl332.value='https://example.com/sm';scPickIcon332('star');scSave332()`);
+    check('V3.32 shortcut saved with chosen icon', w.eval(`db.settings.shortcuts332.length===1&&db.settings.shortcuts332[0].icon==='star'&&db.settings.shortcuts332[0].name==='安全信息'`));
+    check('V3.32 shortcut renders in the sidebar', w.eval(`document.getElementById('scList332').textContent.includes('安全信息')`));
+    w.eval(`openShortcutDialog332(db.settings.shortcuts332[0].id);scName332.value='安全信息改';scSave332()`);
+    check('V3.32 shortcut rename persists', w.eval(`db.settings.shortcuts332[0].name==='安全信息改'`));
+    w.eval(`openShortcutDialog332(db.settings.shortcuts332[0].id);scDelete332()`);
+    check('V3.32 shortcut delete works', w.eval(`db.settings.shortcuts332.length===0`));
+    w.eval(`avatars332()[currentAuthUser.username]='data:image/jpeg;base64,QUJD';save();refreshAvatarSurfaces332()`);
+    check('V3.32 avatar shows in the header chip', w.eval(`(()=>{const i=document.getElementById('userChipImg332');return !!i&&i.style.display!=='none'&&i.src.startsWith('data:image/jpeg')})()`));
+    check('V3.32 avatar card exists in settings', w.eval(`!!document.getElementById('avatarCard332')&&!!document.getElementById('avFile332')`));
+    w.eval(`avRemove332()`);
+    check('V3.32 avatar removal clears the stored photo', w.eval(`!avatars332()[currentAuthUser.username]`));
+    const rep332 = await w.eval(`__importCloud327({format:'practice-notes-export',formatVersion:1,timezone:'America/Chicago',sections:{Clients:[{ClientID:'CL332',ProviderID:'P1',PreferredName:'日期测试'}],NotesIndex:[{NoteID:'N332',ClientID:'CL332',ProviderID:'P1',DateOfService:'2026-11-28T02:00:00.000Z'}],NoteBodies:[{NoteID:'N332',BodyJSON:'{}'}],Forms:[{FormID:'F1'},{FormID:'F2'}]}},'P1')`);
+    check('V3.32 importer normalizes session dates to the export timezone', w.eval(`(()=>{const c=db.clients.find(x=>x.name==='日期测试');const s=db.sessions.find(x=>x.clientId===(c&&c.id));return !!s&&s.date==='2026-11-27'})()`));
+    check('V3.32 importer reports cloud Forms as skipped-by-design', !!rep332 && rep332.formsSkipped === 2 && !(rep332.unmapped || []).some(u => String(u).indexOf('Forms') === 0));
+    w.eval(`showView('forms')`); await tick();
+    check('V3.32 forms home mounts with category sections', w.eval(`!!document.getElementById('formsHome332')&&document.getElementById('formsHome332').textContent.includes('知情同意')`));
+    w.eval(`db.forms.push({id:'fm332',name:'测试表单三三二',kind:'问卷',fields:[{id:'fd332a',label:'姓名',type:'text',options:[],required:true}],createdAt:'2026-12-01T00:00:00',updatedAt:'2026-12-01T00:00:00'});renderForms332();openFormEditor332('fm332')`); await tick();
+    check('V3.32 form editor page opens with element cards', w.eval(`document.getElementById('formEditor332').classList.contains('active')&&document.getElementById('feBody332').textContent.includes('姓名')`));
+    w.eval(`openElementDialog332('');feElType332.value='slider';feElTypeChanged332();feElLabel332.value='疼痛程度';feElSave332()`);
+    check('V3.32 element dialog adds a slider field', w.eval(`(()=>{const f=db.forms.find(x=>x.id==='fm332');return f.fields.length===2&&f.fields[1].type==='slider'&&f.fields[1].min===0&&f.fields[1].max===10})()`));
+    w.eval(`db.formRecords.push({id:'fr332',formId:'fm332',clientId:'c332',status:'待填写',answers:{},assignedDate:'2026-12-01',filledDate:'',signedDate:'',note:'',createdAt:'2026-12-01T00:00:00',updatedAt:'2026-12-01T00:00:00'});openFormFill('fr332')`); await tick();
+    check('V3.32 fill dialog renders the slider control', w.eval(`!!document.querySelector('#ffFields input[type="range"]')`));
+    w.eval(`document.querySelector('#ffFields .ff-in[data-fid="fd332a"]').value='张三';const rg=document.querySelector('#ffFields input[type="range"]');rg.value='7';saveFormFill()`); await tick();
+    check('V3.32 fill saves text + slider answers', w.eval(`(()=>{const r=db.formRecords.find(x=>x.id==='fr332');const f=db.forms.find(x=>x.id==='fm332');return r.answers['fd332a']==='张三'&&String(r.answers[f.fields[1].id])==='7'})()`));
+    w.eval(`(()=>{const f=db.forms.find(x=>x.id==='fm332');f.autoAssign332=true;persistWorkspace('test')})()`);
+    w.eval(`openClient('');cName.value='新客三三二';if(document.getElementById('cStart'))cStart.value='2026-12-15';saveClient()`); await tick();
+    check('V3.32 auto-assign forms land on a new client', w.eval(`(()=>{const c=db.clients.find(x=>x.name==='新客三三二');return !!c&&(db.formRecords||[]).some(r=>r.formId==='fm332'&&r.clientId===c.id)})()`));
+    w.eval(`db.clients=db.clients.filter(c=>c.id!=='c332'&&c.name!=='新客三三二'&&c.name!=='日期测试');db.sessions=db.sessions.filter(s=>s.id!=='sn332');db.assessments=db.assessments.filter(a=>a.id!=='as332');db.quickNotes=db.quickNotes.filter(q=>q.id!=='qn332');db.forms=db.forms.filter(f=>f.id!=='fm332');db.formRecords=db.formRecords.filter(r=>r.id!=='fr332');save()`);
+    w.__bk332 = new w.File([JSON.stringify({clients:[{id:'wc332',name:'网页来访三三二',status:'进行中',caseType:'个人咨询',start:'2026-01-05',dob:'',tags:[],memberIds:[],checklist:{},plan:{}}],sessions:[{id:'ws332',clientId:'wc332',date:'2026-01-06',duration:'50',mode:'视频',focus:'x',updates:'',work:'',response:'',plan:'',next:'',createdAt:'2026-01-06T10:00:00'}],finances:[{id:'wf332',date:'2026-01-06',clientId:'wc332',type:'心理咨询',amount:'300',received:'300',status:'已收',method:'微信支付',description:'网页收费'}],settings:{}})], 'web-backup.json', { type: 'application/json' });
+    w.eval(`importBackup({target:{files:[window.__bk332],value:''}})`);
+    await tick(); await tick(); await tick();
+    check('V3.32 web-backup finances map into desktop finance records', w.eval(`(()=>{const f=(db.finance||[]).find(x=>x.id==='wf332');return !!f&&f.amount===300&&f.status==='已收款'&&f.method==='微信'&&!db.finances})()`));
+  } catch (e) { console.error('V332 TEST ERROR', e); check('V3.32.0 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

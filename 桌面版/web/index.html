@@ -416,7 +416,7 @@ tbody tr{transition:background .12s ease}
 </div></div>
 
 <button data-view="settings">个性化设置</button>
-<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">桌面版 V3.31.0</div></div>
+<div class="nav-developer"><div>程序开发</div><a onclick="openMindX()">Mind X社区 ↗</a><div class="nav-version">桌面版 V3.32.0</div></div>
 </nav>
 <main>
 <section id="dashboard" class="view active">
@@ -1508,7 +1508,7 @@ function previewCustomization(){applyAppearance({fontSize:fontSize.value,density
 async function resetAppearance(){db.settings=Object.assign({},db.settings,{themeColor:'#4a778b',theme:'light',fontSize:'normal',density:'comfortable',headerStyle:'aurora',homePage:'dashboard'});await persistWorkspace('恢复默认外观');document.body.classList.toggle('dark',false);applyAccentColor('#4a778b');renderSettings();applyAppearance();toast('已恢复默认外观')}
 function saveSettings(){db.settings={...db.settings,logoData:db.settings.logoData||'',docHeaderStyle:docHeaderStyle.value,docContact:docContact.value.trim(),docShowContact:docShowContact.checked,toolName:toolName.value.trim()||'执业笔记',subtitle:toolSubtitle.value.trim()||'本地心理咨询记录与工作管理',practiceName:practiceName.value.trim(),counselorName:counselorName.value.trim(),pdfFooter:pdfFooter.value.trim(),themeColor:themeColor.value||'#4a778b',backupInterval:db.settings.backupInterval??14,lastBackup:db.settings.lastBackup||'',theme:theme.value,fontSize:fontSize.value,density:density.value,headerStyle:headerStyle.value,homePage:homePage.value,homeModules:Object.fromEntries([...document.querySelectorAll('#homeModuleChoices input')].map(x=>[x.dataset.module,x.checked]))};document.body.classList.toggle('dark',db.settings.theme==='dark');applyAccentColor(db.settings.themeColor);applyAppearance();save();markThemeChoice();toast('设置已保存')}
 async function exportBackup(){if(!confirm('注意：JSON 导出文件是明文，不受数据库加密保护。请只保存到安全位置。\n\n继续导出？'))return;await window.desktopDB.auditEvent({action:'导出',objectType:'JSON备份',detail:'明文完整备份'});db.settings.lastBackup=new Date().toISOString();window.desktopDB&&window.desktopDB.setState(JSON.stringify(db));const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='执业笔记-完整备份-'+todayLocal()+'.json';a.click();URL.revokeObjectURL(a.href);renderBackupStatus();renderBackupReminder()}
-function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.clients||!x.sessions)throw 0;if(confirm('恢复备份会替换当前数据，是否继续？')){window.desktopDB.auditEvent({action:'导入',objectType:'JSON备份',detail:f.name});x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.clientFiles=x.clientFiles||[];x.trash=x.trash||[];db={...blank(),...x,settings:{...blank().settings,...(x.settings||{})}};save()}}catch(_){alert('备份文件格式无效。')}e.target.value=''};r.readAsText(f)}
+function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.clients||!x.sessions)throw 0;if(!x.finance&&Array.isArray(x.finances)){x.finance=x.finances.map(function(m){var o={};for(var k in m)o[k]=m[k];o.amount=Number(o.amount)||0;if(o.received!=null&&o.received!=='')o.received=Number(o.received)||0;if(o.status==='已收')o.status='已收款';else if(o.status==='待收')o.status='待收款';if(o.method==='微信支付')o.method='微信';return o});delete x.finances}if(confirm('恢复备份会替换当前数据，是否继续？')){window.desktopDB.auditEvent({action:'导入',objectType:'JSON备份',detail:f.name});x.tasks=x.tasks||[];x.finance=x.finance||[];x.templates=x.templates||[];x.referrals=x.referrals||[];x.assessments=x.assessments||[];x.waitlist=x.waitlist||[];x.riskAssessments=x.riskAssessments||[];x.groups=x.groups||[];x.forms=x.forms||[];x.formRecords=x.formRecords||[];x.services=x.services||[];x.supervisions=x.supervisions||[];x.clientFiles=x.clientFiles||[];x.trash=x.trash||[];db={...blank(),...x,settings:{...blank().settings,...(x.settings||{})}};save()}}catch(_){alert('备份文件格式无效。')}e.target.value=''};r.readAsText(f)}
 async function storage(){let info=null;try{info=window.desktopDB?await window.desktopDB.info():null}catch(_){info=null}if(info){storageInfo.textContent=`${info.encrypted?'已加密本地数据库':'本地数据库'}约 ${(info.size/1024).toFixed(1)} KB · 完整性检查：${info.integrity==='ok'?'正常':'需检查'}。`;const el=document.getElementById('desktopDbInfo');if(el)el.textContent=`${info.portableMode?'便携模式（程序同目录）':'标准应用数据模式'} ｜ 数据库：${info.dbPath} ｜ 备份目录：${info.backupDir}`;}else storageInfo.textContent='未检测到桌面数据库。'}
 async function clearAll(){if(confirm('确认删除本机数据库中的全部工作台数据？此操作不可撤销，且会删除来访者、咨询记录、任务、收费及设置。')&&confirm('请再次确认：是否已完成需要的备份？')){await window.desktopDB.auditEvent({action:'清空',objectType:'工作台数据',detail:'用户确认清空业务数据'});db=blank();save();showView('dashboard')}}
 async function desktopBackup(){if(!window.desktopDB)return alert('当前不是桌面版环境。');try{await window.desktopDB.backup();db.settings.lastBackup=new Date().toISOString();await persistWorkspace('手动备份后更新备份时间');renderBackupStatus();renderBackupReminder();toast('数据库备份已完成');storage()}catch(e){alert('数据库备份失败：'+e.message)}}
@@ -3484,6 +3484,7 @@ function exportPack322(){
     ss.forEach(s => {
       parts.push('<div class="sess"><b>' + esc(s.date) + ' · ' + (s.minutes || 50) + ' 分钟 · ' + (s.signed ? '已签名' : '未签名') + '</b>');
       [['本次主题', s.focus], ['上次回顾', s.updates], ['内容与干预', s.work], ['来访者回应', s.response], ['后续计划', s.plan], ['下次安排', s.next]].forEach(([k, v]) => { if (v) parts.push('<h3>' + k + '</h3><pre>' + esc(v) + '</pre>'); });
+      (s.addendums || []).forEach(a => { parts.push('<h3>记录补充（' + esc(String(a.at || '').slice(0, 16).replace('T', ' ')) + '）</h3><pre>' + esc(a.text || '') + '</pre>'); });
       parts.push('</div>');
     });
     const as = (db.assessments || []).filter(a => a.clientId === c.id && inR(a.date)).sort((a, b) => a.date < b.date ? -1 : 1);
@@ -3834,6 +3835,7 @@ Object.assign(window.__I18N_EN__,{
 function L327(zh,en){return i18nState.lang==='en'?en:zh}
 function hash327(o){var s=JSON.stringify(o);var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(16)}
 function dt327(epoch,tz){try{var parts=new Intl.DateTimeFormat('en-CA',{timeZone:tz||'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch));var o={};parts.forEach(function(p){o[p.type]=p.value});return{date:o.year+'-'+o.month+'-'+o.day,time:o.hour+':'+o.minute}}catch(e){var d=new Date(epoch);return{date:d.toISOString().slice(0,10),time:d.toISOString().slice(11,16)}}}
+function dateOnly327(v,tz){if(v==null||v==='')return '';var s=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;var ms=Date.parse(s);if(isNaN(ms))return s.slice(0,10);return dt327(ms,tz).date}
 function iso327(epoch){return epoch?new Date(epoch).toISOString():''}
 var pending327=null;
 function ensureImportCard327(){
@@ -3896,7 +3898,7 @@ function readExport327(f){
 function runImport327(doc,pid){
   var S=doc.sections||{};
   var tzDoc=doc.timezone||'Asia/Shanghai';
-  var rep={provider:pid,imported:{},dup:{},conflict:{},conflictItems:[],skippedOther:0,unmapped:[],settingsApplied:[],settingsKept:[],settingsOther:[],noteKeys:{},filesNoContent:0,planSkipped:0,amendments:0};
+  var rep={provider:pid,imported:{},dup:{},conflict:{},conflictItems:[],skippedOther:0,unmapped:[],settingsApplied:[],settingsKept:[],settingsOther:[],noteKeys:{},filesNoContent:0,planSkipped:0,formsSkipped:0,amendments:0};
   function bump(m,k){rep[m][k]=(rep[m][k]||0)+1}
   function findSrc(coll,srcId){return (db[coll]||[]).find(function(r){return r.srcId===srcId})}
   function put(coll,srcId,row,mapped,label){
@@ -3987,7 +3989,7 @@ function runImport327(doc,pid){
     var cid=clientMap[String(r.ClientID)];if(!cid){rep.skippedOther++;return}
     if(r.AmendmentOf)rep.amendments++;
     var brow=bodies[String(r.NoteID)]||{};var body=parseJ(brow.BodyJSON)||{};
-    var x={id:uid(),eventId:apptMap[String(r.AppointmentID)]||'',clientId:cid,date:r.DateOfService||'',duration:'',mode:'',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',simpleTheme:'',simpleChanges:'',simpleWork:'',simplePlan:'',keyFocus:'',keyRisk:'',keyNext:'',startTime:'',endTime:'',presenting:'',impairments:[],focusTags:[],medications:'',mse:{},signedAt:iso327(r.SignedAtEpoch),createdAt:nowIso,updatedAt:iso327(brow.UpdatedAtEpoch)||nowIso};
+    var x={id:uid(),eventId:apptMap[String(r.AppointmentID)]||'',clientId:cid,date:dateOnly327(r.DateOfService,tzDoc),duration:'',mode:'',recordMode:'详细',focus:'',updates:'',work:'',response:'',plan:'',next:'',simpleTheme:'',simpleChanges:'',simpleWork:'',simplePlan:'',keyFocus:'',keyRisk:'',keyNext:'',startTime:'',endTime:'',presenting:'',impairments:[],focusTags:[],medications:'',mse:{},signedAt:iso327(r.SignedAtEpoch),createdAt:nowIso,updatedAt:iso327(brow.UpdatedAtEpoch)||nowIso};
     var extra=[];
     Object.keys(body).forEach(function(k){
       if(KNOWN.indexOf(k)>=0){x[k]=body[k]}
@@ -4037,8 +4039,9 @@ function runImport327(doc,pid){
     put('clientFiles',String(r.UploadID),r,{id:uid(),clientId:cid,name:r.FileName||String(r.UploadID),size:Number(r.Size||0)||(dataUrl?Math.floor(dataUrl.length*3/4):0),addedAt:iso327(r.UploadedAtEpoch)||nowIso,dataUrl:dataUrl},r.FileName||String(r.UploadID));
   });
   /* ---- Unmapped sections ---- */
-  var consumed={'Settings':1,'Providers':1,'Clients':1,'Appointments':1,'NotesIndex':1,'NoteBodies':1,'Templates':1,'IntakeIndex':1,'Measures':1,'TxPlans':1,'Uploads':1,'servicesCatalog':1,'IvyCollections':1};
+  var consumed={'Settings':1,'Forms':1,'Providers':1,'Clients':1,'Appointments':1,'NotesIndex':1,'NoteBodies':1,'Templates':1,'IntakeIndex':1,'Measures':1,'TxPlans':1,'Uploads':1,'servicesCatalog':1,'IvyCollections':1};
   Object.keys(S).forEach(function(k){if(consumed[k])return;var n=(S[k]||[]).length;if(n)rep.unmapped.push(k+' ×'+n)});
+  rep.formsSkipped=(S.Forms||[]).length;
   if((S.Providers||[]).length)rep.unmapped.push('Providers ×'+S.Providers.length+L327('（仅作咨询师名单参考，本机账户不导入）',' (reference only — local accounts are not imported)'));
   try{persistWorkspace('导入云端数据')}catch(e){}
   try{renderAll()}catch(e){}
@@ -4054,6 +4057,7 @@ function showSummary327(rep){
   if(rep.settingsOther.length)lines.push(L327('其他设置键 ','Other settings keys ')+rep.settingsOther.length+L327(' 个（单机版无对应项，未导入）：',' (no desktop counterpart, not imported): ')+rep.settingsOther.join(', '));
   if(rep.skippedOther)lines.push(L327('跳过其他咨询师的记录：','Rows of other providers skipped: ')+rep.skippedOther);
   if(rep.planSkipped)lines.push(L327('治疗方案草稿 / 历史版本未导入：','Draft / superseded treatment plans not imported: ')+rep.planSkipped);
+  if(rep.formsSkipped)lines.push(L327('云端内置表单库 ','Built-in cloud form library: ')+rep.formsSkipped+L327(' 个（单机版自带表单库，按设计未导入）',' forms (the desktop app ships its own library; skipped by design)'));
   if(rep.amendments)lines.push(L327('修订记录 ','Amendment notes ')+rep.amendments+L327(' 条，已作为独立记录导入',' imported as standalone notes'));
   var nk=Object.keys(rep.noteKeys);if(nk.length)lines.push(L327('记录中未对应的字段（内容已并入记录正文）：','Unmapped note fields (content folded into the note body): ')+nk.join(', '));
   if(rep.filesNoContent)lines.push(rep.filesNoContent+L327(' 个上传文件只有元信息（文件本体仍在云端网盘），已作为条目导入但无文件内容',' uploaded files had metadata only (files remain in cloud Drive) and were imported without content'));
@@ -4493,6 +4497,624 @@ Object.assign(window.__I18N_EN__, {
 I18N_PATTERNS.push([/^迟到取消收费已生成账单 #(\d+)$/, (m, n) => 'Late-cancel fee billed on statement #' + n]);
 I18N_PATTERNS.push([/^爽约收费已生成账单 #(\d+)$/, (m, n) => 'No-show fee billed on statement #' + n]);
 I18N_PATTERNS.push([/^已跳过 (\d+) 行（无效或重复）$/, (m, n) => n + ' rows skipped (invalid or duplicate)']);
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style id="v332css">/* ===== V3.32.0 Sessions 式改版（品牌色 #4A778B 保留） ===== */
+body{font-size:15.5px;line-height:1.55}
+main{padding:28px 34px 44px}
+h2{font-size:24px;font-weight:650;letter-spacing:0}
+h3{font-size:17px;font-weight:650}
+.card{border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(31,49,61,.04);padding:20px 22px}
+button.primary,button.secondary{padding:11px 20px;font-size:15px;border-radius:8px;font-weight:600}
+button.small{padding:7px 12px;font-size:13.5px}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{border-radius:8px}
+table th{font-size:13.5px;color:var(--muted);font-weight:600}
+table td{padding-top:13px;padding-bottom:13px}
+dialog{border-radius:14px}
+dialog .inner{padding:26px 28px}
+dialog h3{font-size:18px;font-weight:650}
+.stat{font-size:30px;font-weight:700}
+/* 深色侧栏 */
+nav{background:var(--nav);color:#E8EEF2;border-right:1px solid rgba(255,255,255,.06)}
+nav button{color:#D7E2E9;font-size:15px;padding:12px 14px;border-radius:8px;margin:3px 0}
+nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+nav button.active{background:rgba(255,255,255,.12);color:#fff;font-weight:650;box-shadow:inset 3px 0 0 #fff}
+nav .group{color:#8CA3B1;font-size:11px}
+nav .nav-parent{color:#E8EEF2}
+nav .nav-chevron{color:#8CA3B1}
+nav .brand-name{color:#fff;font-size:17px}
+nav .brand-mark{color:#A9CCDC}
+nav #navSearch{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);color:#fff;height:46px}
+nav #navSearch::placeholder{color:#93A9B7}
+nav .nav-developer{color:#7E97A6;border-top-color:rgba(255,255,255,.12)}
+nav .nav-developer a{color:#BFE0EE}
+nav .nav-version{color:#7E97A6}
+header h1{font-size:20px}
+header .secondary{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+/* 快捷方式 */
+.sc-group332{display:flex;align-items:center;justify-content:space-between;padding-right:6px}
+#scAddBtn332{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:#E8EEF2;font-size:16px;line-height:1;cursor:pointer;padding:0}
+#scAddBtn332:hover{background:rgba(255,255,255,.12);color:#fff}
+.sc-item332{display:flex;align-items:center;gap:2px}
+.sc-item332 .sc-open332{flex:1;display:flex;align-items:center;gap:11px;width:auto;text-align:left}
+.sc-item332 .sc-edit332{width:auto;padding:8px;color:#9FB4C0;opacity:0}
+.sc-item332:hover .sc-edit332{opacity:.85}
+.sc-icons332{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sc-icon332{height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;padding:0}
+.sc-icon332.sel{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+/* 头像 */
+.user-chip332{display:flex;align-items:center;gap:9px;color:#fff;font-weight:600;margin-right:6px}
+.user-chip332 img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.av-ini332{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.av-ini332.big{width:64px;height:64px;font-size:24px;background:var(--soft);color:var(--accent)}
+#lockAvatar332{width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:2px auto 12px}
+.av-sec332{width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:10px}
+.av-prevwrap332{display:inline-flex}
+.av-prevwrap332 img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.av-crop332{position:relative;width:264px;margin:0 auto}
+.av-crop332 canvas{display:block;border-radius:8px;background:#1c262e;touch-action:none;cursor:grab}
+.av-circle332{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 220px rgba(13,22,29,.55);pointer-events:none}
+/* 今日问候 */
+.greet332{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin-bottom:18px;background:linear-gradient(120deg,var(--soft),var(--card) 65%);animation:greetIn332 .6s ease both}
+.greet-main332{position:relative;z-index:1}
+.greet-word332{font-size:27px;font-weight:700;color:var(--ink)}
+.greet-date332{color:var(--muted);margin-top:4px;font-size:15px}
+.greet-hol332{margin-top:13px;display:flex;gap:10px;align-items:center;color:var(--accent);font-weight:650}
+.greet-motif332{display:inline-flex}
+.greet-blob332{position:absolute;border-radius:50%;filter:blur(28px);opacity:.5;pointer-events:none}
+.greet-blob332.b1{width:230px;height:230px;background:#BFD9E4;top:-90px;right:-30px;animation:drift332 14s ease-in-out infinite alternate}
+.greet-blob332.b2{width:160px;height:160px;background:#F0DFC2;bottom:-80px;right:150px;animation:drift332 18s ease-in-out infinite alternate-reverse}
+body.dark .greet-blob332{opacity:.22}
+@keyframes greetIn332{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes drift332{from{transform:translate(0,0) scale(1)}to{transform:translate(-26px,14px) scale(1.08)}}
+@media (prefers-reduced-motion: reduce){.greet332,.greet-blob332{animation:none!important}}
+
+/* ===== 表单与文档（V3.32 重排） ===== */
+#formsHome332,#formsDocs332,#formsFiles332,.fe332-wrap{max-width:600px;margin:0 auto}
+.fe332-wrap{max-width:560px}
+.f332-tabs{display:flex;gap:26px;justify-content:center;border-bottom:1px solid var(--line);margin:16px auto 6px;max-width:600px}
+.f332-tabs button{background:none;border:0;padding:10px 4px;font-size:15.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.f332-tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.f332-seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px;margin:10px 0 4px}
+.f332-seg button{border:0;background:transparent;padding:7px 18px;border-radius:7px;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.f332-seg button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(31,49,61,.12)}
+.f332-banner{background:var(--soft);color:var(--accent);border-radius:8px;padding:10px 14px;font-size:14px}
+.f332-cat{margin-top:22px}
+.f332-cathead{display:flex;align-items:center;justify-content:space-between}
+.f332-cathead h4{font-size:18px;font-weight:700;margin:0}
+.f332-add{background:var(--soft);color:var(--accent);border:0;border-radius:7px;padding:6px 12px;font-weight:650;cursor:pointer;font-size:14px}
+.f332-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.f332-rowmain{min-width:0}
+.f332-name{font-size:15.5px;font-weight:600;cursor:pointer}
+.f332-pill{font-size:12px;padding:2px 9px}
+.f332-dots{background:none;border:0;font-size:17px;color:var(--muted);cursor:pointer;padding:6px 9px;border-radius:7px}
+.f332-dots:hover{background:var(--soft);color:var(--ink)}
+.pill.f332-ok{background:#E6F4EA;color:#1E7E34}
+.pill.f332-pend{background:var(--soft);color:var(--muted)}
+.menu332{position:absolute;z-index:200;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 32px rgba(31,49,61,.16);padding:5px;min-width:170px}
+.menu332 button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font-size:14.5px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.menu332 button:hover{background:var(--soft)}
+.menu332 button.danger{color:var(--danger)}
+.fe332-head{display:flex;align-items:center;justify-content:space-between}
+.fe332-name{font-size:29px;font-weight:700;margin:16px 0 14px}
+.fe-card332{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:15px 16px;margin-bottom:13px}
+.fe-cardtop{display:flex;align-items:center;justify-content:space-between}
+.fe-typetag332{font-size:12.5px;font-weight:700;color:var(--muted)}
+.fe-label332{font-size:15.5px;margin:3px 0 8px}
+.fe-prev332 input[type="text"],.fe-prev332 input:not([type]),.fe-prev332 textarea{width:100%}
+.fe-sign332{border:1px solid var(--line);border-radius:7px;padding:20px 14px 8px;display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.fe-likrow332{display:flex;gap:16px;flex-wrap:wrap}
+.fe-lik332{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;color:var(--muted)}
+.fe-group332{border:1px dashed var(--line);border-radius:7px;padding:12px;color:var(--muted)}
+.fe-richprev332{border:1px solid var(--line);border-radius:7px;padding:12px;background:var(--card)}
+.fe-add332{width:100%;margin-top:6px;background:var(--nav);color:#fff;border:0;border-radius:8px;padding:14px;font-size:15.5px;font-weight:650;cursor:pointer}
+.fe-add332:hover{opacity:.92}
+.fe-optrow332{display:flex;gap:8px;margin-bottom:7px}
+.fe-optrow332 input{flex:1}
+dialog.f332-dialog{width:min(600px,94vw)}
+dialog.f332-dialog.wide{width:min(780px,96vw)}
+.ff-header332{font-size:16.5px;font-weight:700;margin:14px 0 8px}
+</style>
+<script>
+// ===== V3.32.0 界面改版 / 模块精简 / 模板英文版 / 快捷方式 / 头像 / 问候与节日 / 表单重排 =====
+function el332(id){return document.getElementById(id)}
+function lang332(){try{return i18nState&&i18nState.lang==='en'?'en':'zh'}catch(e){return 'zh'}}
+function L332(zh,en){return lang332()==='en'?en:zh}
+function esc332(s){return typeof esc==='function'?esc(s):String(s==null?'':s)}
+
+/* ---- 2) 移除三个模块的界面入口（数据保留不动） ---- */
+function purgeModules332(){
+  document.querySelectorAll('[data-view="quicknotes"],[data-view="supervision"]').forEach(function(b){b.remove()});
+  document.querySelectorAll('#dashboard .quick-actions button').forEach(function(b){if(/openQuick/.test(b.getAttribute('onclick')||''))b.remove()});
+  var fb=el332('evFeedback331');if(fb)fb.remove();
+  if(typeof QJ_VIEWS!=='undefined'){for(var i=QJ_VIEWS.length-1;i>=0;i--){if(QJ_VIEWS[i][0]==='quicknotes'||QJ_VIEWS[i][0]==='supervision')QJ_VIEWS.splice(i,1)}}
+}
+(function(){var _sv=showView;showView=function(v){if(v==='quicknotes'||v==='supervision')v='dashboard';_sv(v);try{purgeModules332()}catch(e){}}})();
+(function(){var _oe=openEvent;openEvent=function(){var r=_oe.apply(null,arguments);try{var fb=el332('evFeedback331');if(fb)fb.remove()}catch(e){}return r}})();
+(function(){if(typeof renderSearch==='function'){var _rs=renderSearch;renderSearch=function(){_rs();try{var host=el332('searchResults');if(!host)return;var kids=Array.prototype.slice.call(host.children);var kill=false;kids.forEach(function(ch){if(ch.tagName==='H4'){var t=(ch.textContent||'');kill=(t.indexOf('随手记')===0||t.indexOf('Quick Notes')===0)}if(kill)ch.remove()})}catch(e){}}}})();
+purgeModules332();
+
+/* ---- 8) 快速跳转扩围：量表记录 + 记录标题 ---- */
+function qjRow332(it,i,sel){return '<div style="padding:9px 12px;border-radius:9px;cursor:pointer;'+(i===sel?'background:var(--soft);font-weight:700':'')+'" onclick="runQJ('+i+')"><span class="pill">'+esc332(it.t)+'</span> '+esc332(it.label)+'</div>'}
+(function(){var _rqj=renderQJ;renderQJ=function(q,keep){_rqj(q,keep);var qq=String(q||'').trim().toLowerCase();if(!qq)return;var extra=[];
+ try{(db.assessments||[]).slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).filter(function(a){var nm=(typeof cn==='function'?cn(a.clientId):'');return nm.toLowerCase().includes(qq)||(a.scale||'').toLowerCase().includes(qq)||(a.date||'').includes(qq)}).slice(0,3).forEach(function(a){extra.push({t:'量表记录',label:(typeof cn==='function'?cn(a.clientId):'')+' · '+(a.scale||'')+' '+(a.total!=null?a.total:'')+L332(' 分（',' pts (')+(a.date||'')+L332('）',')'),act:function(){openAssessment(a.id)}})})}catch(e){}
+ try{db.sessions.filter(function(x){var title=(x.summary||(x.content||'').split('\n')[0]||x.focus||x.simpleTheme||x.keyFocus||'').trim();return title&&title.toLowerCase().includes(qq)}).slice(0,3).forEach(function(x){var title=(x.summary||(x.content||'').split('\n')[0]||x.focus||x.simpleTheme||x.keyFocus||'').trim();extra.push({t:'记录标题',label:(typeof cn==='function'?cn(x.clientId):'')+' · '+title.slice(0,42),act:function(){openSession(x.id)}})})}catch(e){}
+ if(!extra.length)return;
+ qjItems=qjItems.concat(extra);qjSel=Math.max(0,Math.min(qjSel,qjItems.length-1));
+ qjList.innerHTML=qjItems.map(function(it,i){return qjRow332(it,i,qjSel)}).join('')}})();
+
+/* ---- 7) 记录补充进导出（档案导出走 exportSessionBlock；记录包已在源码内补） ---- */
+(function(){if(typeof exportSessionBlock!=='function')return;var _esb=exportSessionBlock;exportSessionBlock=function(s){var h=_esb(s);if(s&&s.addendums&&s.addendums.length){h+='<h4>记录补充</h4>'+s.addendums.map(function(a){return '<p style="margin:4px 0"><b>'+esc332(String(a.at||'').slice(0,16).replace('T',' '))+'</b>：'+(typeof nl==='function'?nl(a.text||''):esc332(a.text||''))+'</p>'}).join('')}return h}})();
+
+/* ---- 3) 内置模板英文版正文（英文模式下插入英文，存储的中文原文不动） ---- */
+var TPL_EN_332={
+'首次咨询 / 初始评估':{focus:'Presenting concerns / hopes for counseling:\nWhat the client hopes to change through counseling:',updates:'Current situation and relevant background:\nPrevious counseling / mental-health services:\nFamily, relationships and social support:',work:'Assessment and exploration in this session:\nCounselor observations and initial case understanding:',response:'Client understanding of and response to the counseling frame:',plan:'Risk and safety assessment (if applicable):\nInitial counseling plan:',next:'Next appointment and follow-up items:'},
+'结构化咨询记录':{focus:'Session theme / client presenting concern:',updates:'Important changes since the last session:\nMain topics discussed today:',work:'Counselor work / interventions used:',response:'Client response and level of engagement:',plan:'Session summary and follow-up plan:',next:'To follow up before the next session:'},
+'SOAP 记录':{focus:'S — Subjective (client self-report):',updates:'O — Objective (affect, behavior, appearance, speech, etc.):',work:'Counselor work / interventions:',response:'A — Assessment (case understanding and change so far):',plan:'P — Plan (next steps and arrangements):',next:'Follow-up items:'},
+'阶段小结 / 结案小结':{focus:'Review of the main themes in this phase:',updates:'Main changes and progress:',work:'Approaches and interventions that helped:',response:'Client feedback:',plan:'Unfinished themes and recommendations:',next:'Arrangement (continue / pause / close / refer):'},
+'阶段性咨询方案':{},
+'安全计划（危机干预）':{},
+'DAP 记录':{focus:'D — Data (session theme and core facts):',updates:'D — Data (client statements, behavioral observations and relevant facts):',work:'Counselor work / interventions:',response:'A — Assessment (clinical understanding and change so far):',plan:'P — Plan (next steps and arrangements):',next:'Follow-up items:'},
+'BIRP 记录':{focus:'B — Behavior (session theme and target behaviors):',updates:'B — Behavior (specific behaviors, statements and observations):',work:'I — Intervention (counselor work):',response:'R — Response (client response):',plan:'P — Plan (next steps and arrangements):',next:'Follow-up items:'},
+'电话 / 线上简短沟通记录':{focus:'Time and channel: [date and time; phone / video / voice call; about __ minutes]\nReason for contact: [client initiated / counselor follow-up / scheduling change / other]',updates:'Key points of the conversation:\n[main situation, changes and requests the client reported]',work:'Counselor response and handling:\n[information, support, advice or arrangements provided]',response:'Client response:\n[understanding of and attitude toward what was discussed]',plan:'Agreements reached:\n[items confirmed by both sides, e.g. scheduling changes, between-session arrangements]',next:'Follow-up:\n[next session time / items needing continued attention]'},
+'危机干预记录':{focus:'Crisis event:\n[triggering situation and what happened]',updates:'Risk assessment:\nSuicidal ideation: [none / passive / active]; Suicide plan: [none / yes — specify]; Access to means: []\nRisk of harm to others: []\nProtective factors: [family support / willingness to seek help / future plans / other]',work:'Interventions taken:\n[stabilization, emotional support, contacting the emergency contact, recommending medical evaluation, etc.]',response:'Client current state and response:\n[affect, cognition and level of cooperation]',plan:'Safety agreement:\n[key points of the safety plan confirmed with the client; crisis resources: national psychological assistance hotline 12356; in an emergency call 110 / 120]',next:'Follow-up arrangements:\n[review visit and risk re-check timing, referral arrangements]'},
+'个案概念化':{focus:'How the main difficulties developed:\n[core difficulties, developmental background and key experiences]',updates:'Maintaining factors:\n[cognitive, behavioral, emotional and environmental factors currently keeping the difficulties going]',work:'Resources and strengths:\n[coping resources, support system and previously effective strategies]',response:'Working hypothesis:\n[initial understanding of how the difficulties formed and are maintained]',plan:'Intervention directions:\n[focus of the work and choice of approach, based on the above]',next:'Information still to verify or gather:\n[what to explore further in coming sessions]'},
+'伴侣 / 家庭咨询记录':{focus:'Attendees and session agenda:\nPresent: []\nHoping to discuss today: []',updates:'Interaction patterns observed:\n[communication style, conflict cycles, alliances and boundaries, etc.]',work:'Counselor interventions:\n[facilitating dialogue, reframing, communication practice, etc.]',response:'Member responses and shifts in interaction:\n[]',plan:'Consensus / agreements reached:\n[]',next:'Between-session practice and next agenda:\n[]'},
+'团体咨询记录':{focus:'Group theme: [theme of this session]\nAttendance: [__ present; absent: ]',updates:'Group process and member interaction:\n[sharing, responding, conflict and cohesion, etc.]',work:'Leader interventions:\n[facilitating interaction, working with conflict, summarizing, etc.]',response:'Member responses and group climate:\n[]',plan:'Session summary:\n[gains from the group work and themes not yet addressed]',next:'Next group session:\n[theme and members needing particular attention]'},
+'督导记录':{focus:'Case presented:\n[case background and counseling process; remove identifying information]',updates:'Supervision questions:\n[what the supervisee hopes supervision will help clarify]',work:'Supervisor input and suggestions:\n[theoretical understanding, technical suggestions and ethics reminders]',response:'Supervisee understanding and response:\n[understanding of, agreement with and questions about the input]',plan:'Action items:\n[adjustments and practice to carry out after the session]',next:'Next supervision follow-up:\n[progress to report and new questions]'},
+'转介记录':{focus:'Reason for referral:\n[outside scope of practice / medical evaluation needed / client needs changed / other]',updates:'Referral direction:\n[psychiatry / relevant department of a general hospital / counselor of another orientation / other agency, and the criteria used]',work:'Discussion with the client:\n[how the reason was explained, information provided and points to note]',response:'Client response and decision:\n[]',plan:'Responsibilities and arrangements:\n[who makes contact, handover of materials, timeline]',next:'Follow-up confirmation:\n[when to confirm the referral is complete and hear client feedback]'},
+'伴侣咨询初始评估':{focus:'Attendees: [both partners / partner A only / partner B only / other]\nRelationship status: [dating / engaged / married / cohabiting partners / separated / divorced (seeking co-parenting counseling) / other]\nLength of relationship:\nPresenting concerns: communication difficulties; frequent conflict; emotional distance; trust concerns; infidelity; parenting disagreements; blended-family adjustment; financial conflict; household responsibilities; sexual intimacy concerns; emotional intimacy concerns; cultural or values differences; work–life balance; life transitions; separation or divorce decisions; other.\nDuration: [3 months / 3–6 months / 6–12 months / over 1 year]\nSeverity: [mild / moderate / severe]',updates:'Relationship history: key milestones (dating, moving in together, marriage, children, previous separations, previous couples counseling, major life events):\nBrief summary:\nCommunication: [open / respectful / assertive / passive / passive-aggressive / blaming / defensive / withdrawing / escalating / productive repair attempts observed]\nConflict pattern: [healthy disagreement / demand–withdraw cycle / pursue–withdraw cycle / mutual escalation / stonewalling / frequent criticism / defensiveness / contempt / emotional flooding / avoidance / mixed pattern]\nEmotional connection: [strong / generally connected / variable / emotionally distant / limited vulnerability / difficulty expressing feelings / frequently validated / frequently invalidated]\nTrust: [intact / mild concerns / serious trust rupture / infidelity / concealment]\nCommitment: [firmly committed / motivated to improve / ambivalent / considering separation / partners differ in commitment]\nIndividual factors affecting the relationship: one or both partners experience: anxiety; depression; trauma history; neurodiversity; substance use; chronic illness; work stress; caregiver stress; grief and loss; family-of-origin concerns; other.\nCultural and contextual factors: cultural differences; immigration and acculturation; religious or spiritual beliefs; LGBTQ+ identity; racial or ethnic experiences; financial stress; parenting stress; extended-family involvement; other.\nNotes:',work:'Counselor observations: engagement (both actively engaged / mostly engaged / uneven / one partner minimally engaged / resistant):\nInteraction observed (respect, frequent interrupting, blaming, defensiveness, withdrawal, emotional validation observed, repair attempts observed, collaborative problem solving, good insight, limited insight):\nAffect: [appropriate / anxious / tearful / angry / irritable / restricted / labile]\nClinical conceptualization: main relationship patterns observed (pursue–withdraw cycle, demand–withdraw cycle, conflict-escalation cycle, emotional distance, trust rupture, attachment insecurity, poor communication, boundary concerns, power imbalance, emotional avoidance, family-of-origin influence, cognitive-behavioral interaction patterns, other):\nMain theoretical orientation: Gottman Method, Emotionally Focused Therapy (EFT), Integrative Behavioral Couple Therapy (IBCT), CBT-oriented, ACT-oriented, attachment-oriented, solution-focused, integrative / systemic, etc.',response:'Relationship strengths: motivation for counseling; emotional investment; mutual respect; insight; shared values; humor; effective problem solving; good co-parenting partnership; deep friendship; supportive family and community; resilience; ability to repair conflict; other:\nRelationship goals:\nClinical summary:',plan:'Risk assessment: relationship safety (no safety concerns identified, verbal aggression, emotional abuse concerns, past physical violence, current physical violence, coercive control, stalking or monitoring behavior, child safety concerns):\nIndividual risk (no suicidal or homicidal ideation identified, passive suicidal ideation, active suicidal ideation, harm-to-others concerns, substance use concerns):\nOverall risk: [low / moderate / high]\nProtective factors: motivation for treatment; strong support system; stable housing; employment; children and family responsibilities; future orientation; other:\nInitial treatment goals: improve communication; reduce conflict escalation; strengthen emotional connection; rebuild trust; improve conflict resolution; increase emotional awareness; improve intimacy; improve co-parenting; clarify relationship goals; improve boundary setting; increase relationship satisfaction; other:',next:'Frequency: [weekly / every two weeks / monthly / other]\nTreatment recommendations: [couples counseling / individual sessions as clinically indicated / psychiatry referral / medical referral / care coordination / other]\nPlanned interventions: [psychoeducation / communication skills training / emotion regulation / conflict de-escalation / cognitive restructuring / values clarification / attachment work / behavioral practice / between-session homework / relapse prevention / other]'},
+'家庭咨询初始评估':{focus:'Attendees: [whole family / parents or caregivers / children or adolescents / adult children / siblings / grandparents / other]\nIdentified patient (IP): [child / adolescent / adult / family system]\nPresenting concerns: main reasons for seeking counseling: parent–child conflict; couple conflict affecting the family; sibling conflict; blended-family adjustment; divorce or separation; co-parenting difficulties; behavioral concerns; emotion regulation; communication problems; family conflict; cultural or intergenerational conflict; school concerns; grief and loss; illness; trauma; substance use; parenting stress; other.\nDuration: [3 months / 3–6 months / 6–12 months / over 1 year]\nSeverity: [mild / moderate / severe]',updates:'Family composition: current household members (biological parents, step-parents, foster parents, adoptive parents, children, adult children, grandparents, other relatives, non-relative household members):\nLiving arrangement: [two-parent household / single parent / shared custody / joint custody / blended family / multigenerational household / other]\nImportant family members not present:\nFamily development and history: major family events (marriage, divorce, separation, remarriage, birth of children, adoption, immigration, relocation, serious illness, death and loss, job loss, military deployment, legal involvement, other):\nFamily counseling history: [none / previous family counseling / individual counseling / couples counseling]\nOutcome:\nFamily communication: [open / respectful / indirect / avoidant / blaming / hostile / escalating / emotionally expressive / emotionally limited / mixed]\nConflict resolution: [collaborative / avoidant / rapid escalation / frequent yelling / silent treatment / triangulation / parent–child alliances / physical aggression / other]\nFamily organization: roles observed (appropriate parental leadership, parentification, over-functioning caregiver, under-functioning caregiver, scapegoat, hero role, lost child, caretaker child, role confusion, other):\nBoundaries: [healthy / diffuse / rigid / enmeshed / disengaged / inconsistent / cross-generational alliances / boundary violations]\nFamily hierarchy: [appropriate parental hierarchy / excessive child power / inconsistent leadership / power struggles / parental alliance / split parenting / other]\nIndividual factors affecting the family system: one or more members experience: anxiety; depression; ADHD; autism; trauma history; substance use; chronic illness; intellectual disability; learning disorders; personality disorders; psychosis; grief; other.\nCultural and contextual factors: relevant influences (cultural values, immigration, acculturation, language differences, religious or spiritual beliefs, socioeconomic stress, racism or discrimination, LGBTQ+ issues, disability, military family, community violence, other):\nNotes:',work:'Counselor observations: engagement (all actively engaged / mostly engaged / uneven engagement / one member minimally engaged / resistant):\nCommunication observed (respect, frequent interrupting, defensiveness, blaming, emotional withdrawal, emotional validation observed, repair attempts observed, collaborative problem solving):\nAffect: [appropriate / anxious / tearful / angry / irritable / restricted / labile]\nClinical conceptualization: main systemic patterns observed (triangulation, enmeshment, disengagement, parentification, conflict-escalation cycles, avoidance cycles, emotional cutoff, boundary difficulties, alliance formation, poor communication, attachment insecurity, caregiver burnout, other):\nMain theoretical lens:\nEvidence-based approaches planned:',response:'Strengths and protective factors: family strengths (motivation for counseling, insight, strong emotional bonds, expressed care, willingness to change, good communication potential, supportive extended family, stable housing, financial stability, community support, spiritual or religious support, resilience, humor, problem-solving skills, other):\nGoals as stated by the family:\nClinical summary:',plan:'Risk assessment: suicide risk (none identified, passive suicidal ideation, active suicidal ideation, safety plan reviewed):\nViolence risk (none, verbal aggression, physical aggression, property destruction):\nAbuse or neglect (no concerns identified, suspected abuse, suspected neglect, child protection involvement, adult protection involvement):\nSubstance use risk (none, mild concern, moderate concern, severe concern):\nProtective factors: family support; motivation for treatment; stable housing; school or work engagement; religious or spiritual support; access to care; future orientation; other:\nInitial treatment goals: improve family communication; reduce conflict; strengthen parental leadership; improve emotion regulation; strengthen family cohesion; improve boundaries; reduce triangulation; improve problem solving; strengthen attachment; increase parenting consistency; reduce behavioral symptoms; other:\nPlan: build the therapeutic alliance; clarify treatment goals; map family interaction patterns; identify strengths; develop communication skills; teach conflict management; increase emotional awareness; strengthen boundaries; increase parenting consistency; monitor safety; coordinate care as needed.',next:'Recommended frequency: [weekly / every two weeks / monthly / other]\nTreatment format: [family counseling / parent sessions as needed / individual sessions as an adjunct / couples sessions as an adjunct / care coordination / referral recommended]\nNext session scheduled:'},
+'教练会谈记录':{focus:'Session length: [60 minutes / 30 minutes / other]\nFocus of today\u2019s session: [review action items from the last session / identify obstacles and limiting beliefs / strategy and goal alignment / career and professional development / relationships and interpersonal dynamics / stress management and energy / decision-making and problem solving / other]',updates:'Progress and actions since the last session: what has the client done or noticed since then?',work:'Key insights / breakthroughs:\nObstacles identified: [time and prioritization / fear and self-doubt / external conflict / motivation / other]',response:'Client motivation level: [high / medium / low]\nCompletion of previous items: [done / partly done / not attempted]',plan:'Action plan and accountability: before the next session:\n• Specific tasks:\n• Habits to track:\n• Mindset shifts:\n• Resources and reading:',next:'Next steps and scheduling:\n• Next session:\n• Next focus:'},
+'C-SSRS 自杀风险筛查':{focus:'Screening context: [routine screening / client self-report / triggered by clinical observation / review]\nScreening tool: Columbia Suicide Severity Rating Scale (C-SSRS). Ask the six questions below verbatim and record the answers (yes / no).',updates:'1) In the past month, have you wished you were dead, or wished you could go to sleep and not wake up? [yes / no]\n2) Have you actually had thoughts of killing yourself? [yes / no]\n3) Have you been thinking about how you might do this? (ask only if question 2 is "yes") [yes / no]\n4) Have you had these thoughts and had some intention of acting on them? (a "yes" indicates high risk) [yes / no]\n5) Have you started to work out, or worked out, the details of how to kill yourself? Do you intend to carry out this plan? (a "yes" indicates high risk) [yes / no]\n6) Have you done anything, started to do anything, or prepared to do anything to end your life? [yes / no]\n(Examples for question 6 include: took pills, tried to shoot yourself, cut yourself, or tried to hang yourself; or collected pills, obtained a gun, gave away valuables, wrote a will or suicide note, held a gun but changed your mind or it was grabbed from your hand, went to a roof but did not jump, etc.)',work:'Actions taken / safety plan / follow-up:',response:'Client current state and response to the safety plan:',plan:'Risk level (per C-SSRS categories): [low / moderate / high]\nSafety agreement: [key points of the safety plan confirmed with the client; crisis resources: national psychological assistance hotline 12356; in an emergency call 110 / 120]',next:'Follow-up arrangements: [review visit and risk re-check timing, referral arrangements]'},
+'教练会前反思':{focus:'Vision: if we met a year from today and you were celebrating a successful year of coaching, what would be different in your life?',updates:'What are the main internal or external obstacles keeping you from your goals?\nAre there past experiences or recurring patterns you feel are currently limiting your growth?',work:'Your 3–5 most important core values (e.g. freedom, security, family, innovation):',response:'On a scale of 1–10, how committed are you right now to making a change?',plan:'Preferred coaching style: [direct and challenging (firm accountability) / encouraging and supportive (gentle accountability) / analytical and strategic (method-focused)]',next:'What I want to complete before the next session:'}
+};
+(function(){if(typeof applyTemplate!=='function')return;var _at=applyTemplate;applyTemplate=function(id){var t=(db.templates||[]).find(function(x){return x.id===id});var en=(lang332()==='en'&&t&&t.builtin)?TPL_EN_332[t.name]:null;if(!en)return _at(id);
+ var keys=['focus','updates','work','response','plan','next'];var saved={};keys.forEach(function(k){saved[k]=t[k];if(en[k])t[k]=en[k]});
+ try{_at(id)}finally{keys.forEach(function(k){t[k]=saved[k]})}}})();
+
+/* ---- 4) 侧边栏快捷方式（用户自加，默认浏览器打开） ---- */
+var SC_ICONS_332={
+star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+file:'<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7"/>',
+calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+chart:'<path d="M3 3v18h18"/><path d="M8 17v-6M13 17V7M18 17v-9"/>',
+heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+message:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>',
+users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>',
+bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+clipboard:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+card:'<rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/>',
+video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>',
+moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+zap:'<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+send:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'};
+function scSvg332(key,size){return '<svg viewBox="0 0 24 24" width="'+(size||20)+'" height="'+(size||20)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SC_ICONS_332[key]||SC_ICONS_332.link)+'</svg>'}
+function scList332(){db.settings=db.settings||{};if(!Array.isArray(db.settings.shortcuts332))db.settings.shortcuts332=[];return db.settings.shortcuts332}
+function ensureShortcutNav332(){var nav=document.querySelector('nav');if(!nav||el332('scList332'))return;var fav=el332('favNav');
+ var g=document.createElement('div');g.className='group sc-group332';g.id='scGroup332';
+ g.innerHTML='<span>'+L332('快捷入口','Shortcuts')+'</span><button type="button" id="scAddBtn332" title="'+L332('添加快捷方式','Add a shortcut')+'" aria-label="'+L332('添加快捷方式','Add a shortcut')+'" onclick="openShortcutDialog332(\'\')">+</button>';
+ var list=document.createElement('div');list.id='scList332';
+ if(fav&&fav.parentElement){fav.parentElement.insertBefore(list,fav.nextSibling);fav.parentElement.insertBefore(g,list)}else{nav.appendChild(g);nav.appendChild(list)}
+ renderShortcuts332()}
+function renderShortcuts332(){var host=el332('scList332');if(!host)return;var items=scList332();
+ host.innerHTML=items.map(function(s){return '<div class="sc-item332"><button type="button" class="sc-open332" onclick="openShortcut332(\''+s.id+'\')">'+scSvg332(s.icon,20)+'<span>'+esc332(s.name)+'</span></button><button type="button" class="sc-edit332" onclick="openShortcutDialog332(\''+s.id+'\')" title="'+L332('编辑','Edit')+'" aria-label="'+L332('编辑','Edit')+'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>'}).join('')}
+function openShortcut332(id){var s=scList332().find(function(x){return x.id===id});if(!s)return;var url=String(s.url||'').trim();if(!url)return;if(!/^[a-z][a-z0-9+.-]*:/i.test(url))url='https://'+url;
+ if(window.desktopDB&&window.desktopDB.openExternal){window.desktopDB.openExternal(url)}else{window.open(url,'_blank')}}
+var __scEdit332='';
+function ensureShortcutDialog332(){if(el332('scDialog332'))return;var d=document.createElement('dialog');d.id='scDialog332';
+ d.innerHTML='<div class="inner"><h3 id="scDlgTitle332">'+L332('添加快捷方式','Add a shortcut')+'</h3>'
+ +'<div class="field"><label>'+L332('名称','Name')+'</label><input id="scName332"></div>'
+ +'<div class="field"><label>'+L332('网址','URL')+'</label><input id="scUrl332" placeholder="https://"></div>'
+ +'<div class="field"><label>'+L332('图标','Icon')+'</label><div class="sc-icons332" id="scIcons332">'+Object.keys(SC_ICONS_332).map(function(k){return '<button type="button" class="sc-icon332" data-icon="'+k+'" onclick="scPickIcon332(\''+k+'\')">'+scSvg332(k,20)+'</button>'}).join('')+'</div></div>'
+ +'<div class="field"><label>'+L332('执业工具预设（点选填入）','Practice tool presets (tap to fill in)')+'</label><div class="row" id="scPresets332">'
+ +'<button type="button" class="secondary" onclick="scPreset332(0)">'+L332('安全信息','Secure Messages')+'</button>'
+ +'<button type="button" class="secondary" onclick="scPreset332(1)">'+L332('我的初步咨询','My Consults')+'</button>'
+ +'<button type="button" class="secondary" onclick="scPreset332(2)">'+L332('帮助中心','Help Center')+'</button></div>'
+ +'<p class="muted">'+L332('预设只填名称与图标；安全信息与我的初步咨询请把该工具的网址粘贴到上方网址栏。','Presets fill in the name and icon; for Secure Messages and My Consults, paste that tool\u2019s URL into the URL field above.')+'</p></div>'
+ +'<div class="row" style="margin-top:12px;justify-content:space-between"><span><button type="button" class="secondary" id="scDel332" onclick="scDelete332()" style="color:var(--danger)">'+L332('删除','Delete')+'</button> <button type="button" class="secondary" id="scUp332" onclick="scMove332(-1)">'+L332('上移','Move up')+'</button> <button type="button" class="secondary" id="scDown332" onclick="scMove332(1)">'+L332('下移','Move down')+'</button></span><span><button type="button" class="secondary" onclick="scDialog332.close()">'+L332('取消','Cancel')+'</button> <button type="button" class="primary" onclick="scSave332()">'+L332('保存','Save')+'</button></span></div></div>';
+ document.body.appendChild(d)}
+var __scIcon332='link';
+function scPickIcon332(k){__scIcon332=k;document.querySelectorAll('#scIcons332 .sc-icon332').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-icon')===k)})}
+function scPreset332(i){var presets=[{name:L332('安全信息','Secure Messages'),icon:'message',url:''},{name:L332('我的初步咨询','My Consults'),icon:'calendar',url:''},{name:L332('帮助中心','Help Center'),icon:'help',url:'https://care.mindx.us/the-clinician-os-help-center'}];var p=presets[i];if(!p)return;
+ el332('scName332').value=p.name;if(p.url)el332('scUrl332').value=p.url;scPickIcon332(p.icon);if(!p.url)setTimeout(function(){try{el332('scUrl332').focus()}catch(e){}},40)}
+function openShortcutDialog332(id){ensureShortcutDialog332();__scEdit332=id||'';var s=scList332().find(function(x){return x.id===__scEdit332});
+ el332('scDlgTitle332').textContent=s?L332('编辑快捷方式','Edit shortcut'):L332('添加快捷方式','Add a shortcut');
+ el332('scName332').value=s?s.name:'';el332('scUrl332').value=s?s.url:'';scPickIcon332(s?s.icon:'link');
+ el332('scDel332').style.display=s?'':'none';el332('scUp332').style.display=s?'':'none';el332('scDown332').style.display=s?'':'none';
+ el332('scDialog332').showModal()}
+function scSave332(){var name=el332('scName332').value.trim();var url=el332('scUrl332').value.trim();
+ if(!name)return alert(L332('请填写名称。','Please enter a name.'));if(!url)return alert(L332('请填写网址。','Please enter a URL.'));
+ var items=scList332();
+ if(__scEdit332){var s=items.find(function(x){return x.id===__scEdit332});if(s){s.name=name;s.url=url;s.icon=__scIcon332}}
+ else items.push({id:uid(),name:name,url:url,icon:__scIcon332});
+ save();renderShortcuts332();el332('scDialog332').close();toast(L332('快捷方式已保存','Shortcut saved'))}
+function scDelete332(){var items=scList332();var i=items.findIndex(function(x){return x.id===__scEdit332});if(i<0)return;items.splice(i,1);save();renderShortcuts332();el332('scDialog332').close();toast(L332('快捷方式已删除','Shortcut deleted'))}
+function scMove332(dir){var items=scList332();var i=items.findIndex(function(x){return x.id===__scEdit332});var j=i+dir;if(i<0||j<0||j>=items.length)return;var t=items[i];items[i]=items[j];items[j]=t;save();renderShortcuts332()}
+ensureShortcutNav332();
+
+/* ---- 5) 个人头像（按本地账户，随备份走） ---- */
+function avatars332(){db.settings=db.settings||{};if(!db.settings.avatars332||typeof db.settings.avatars332!=='object')db.settings.avatars332={};return db.settings.avatars332}
+function myAvatar332(){try{return (currentAuthUser&&avatars332()[currentAuthUser.username])||''}catch(e){return ''}}
+function avPrefKey332(u){return 'avatar332:'+u}
+function avMirrorPref332(){try{var u=currentAuthUser&&currentAuthUser.username;if(!u)return;var v=myAvatar332();if(window.desktopDB&&window.desktopDB.setPref){if(v)window.desktopDB.setPref(avPrefKey332(u),v);else if(window.desktopDB.removePref)window.desktopDB.removePref(avPrefKey332(u))}}catch(e){}}
+function avInitial332(){try{var n=(currentAuthUser&&(currentAuthUser.displayName||currentAuthUser.username))||'';return n?n.slice(0,1):''}catch(e){return ''}}
+function refreshAvatarSurfaces332(){
+ var v=myAvatar332();
+ var chip=el332('userChip332');
+ if(chip){var img=el332('userChipImg332'),ini=el332('userChipIni332'),nm=el332('userChipName332');
+  if(img){if(v){img.src=v;img.style.display=''}else img.style.display='none'}
+  if(ini){ini.textContent=avInitial332();ini.style.display=v?'none':''}
+  if(nm&&currentAuthUser)nm.textContent=currentAuthUser.displayName||currentAuthUser.username||''}
+ var pv=el332('avPreview332');if(pv){if(v){pv.src=v;pv.style.display=''}else pv.style.display='none'}
+ var pin=el332('avPreviewIni332');if(pin){pin.textContent=avInitial332();pin.style.display=v?'none':''}
+ var rm=el332('avRemoveBtn332');if(rm)rm.style.display=v?'':'none';
+ var sec=el332('currentUserInfo');
+ if(sec){var simg=el332('secAvatarImg332');if(!simg){simg=document.createElement('img');simg.id='secAvatarImg332';simg.className='av-sec332';simg.alt='';sec.parentElement&&sec.parentElement.insertBefore(simg,sec)}
+  if(v){simg.src=v;simg.style.display=''}else simg.style.display='none'}
+ refreshLockAvatar332()}
+function refreshLockAvatar332(){var img=el332('lockAvatar332');if(!img)return;var u='';var lu=el332('loginUsername');if(lu)u=lu.value||'';
+ var v='';try{if(u&&window.desktopDB&&window.desktopDB.getPref)v=window.desktopDB.getPref(avPrefKey332(u))||''}catch(e){}
+ if(!v){try{v=myAvatar332()}catch(e){}}
+ if(v){img.src=v;img.style.display=''}else img.style.display='none'}
+function ensureAvatarUi332(){
+ var header=document.querySelector('header .row:last-child');
+ if(header&&!el332('userChip332')){var chip=document.createElement('div');chip.id='userChip332';chip.className='user-chip332';
+  chip.innerHTML='<img id="userChipImg332" alt="" style="display:none"><span id="userChipIni332" class="av-ini332"></span><span id="userChipName332"></span>';
+  header.insertBefore(chip,header.firstChild)}
+ var box=document.querySelector('#lockScreen .lock-box');
+ if(box&&!el332('lockAvatar332')){var im=document.createElement('img');im.id='lockAvatar332';im.alt='';im.style.display='none';box.insertBefore(im,box.firstChild)}
+ var lu=el332('loginUsername');if(lu&&!lu.__av332){lu.__av332=1;lu.addEventListener('input',refreshLockAvatar332);lu.addEventListener('change',refreshLockAvatar332)}
+ var sec=el332('settings');
+ if(sec&&!el332('avatarCard332')){var card=document.createElement('div');card.className='card';card.id='avatarCard332';card.setAttribute('data-stab','general');
+  card.innerHTML='<h3 style="margin-top:0">'+L332('个人头像','Profile photo')+'</h3><div class="row" style="align-items:center;gap:14px"><span class="av-prevwrap332"><img id="avPreview332" alt="" style="display:none"><span id="avPreviewIni332" class="av-ini332 big"></span></span><span><button type="button" class="primary" onclick="avPick332()">'+L332('上传 / 更换头像','Upload / change photo')+'</button> <button type="button" class="secondary" id="avRemoveBtn332" onclick="avRemove332()" style="display:none">'+L332('移除头像','Remove photo')+'</button><input type="file" id="avFile332" accept="image/png,image/jpeg" style="display:none" onchange="avFileChosen332(event)"><p class="muted" style="margin:6px 0 0">'+L332('支持 JPG / PNG。头像只保存在本机、随本账户的备份走，不会上传。','JPG or PNG. Your photo stays on this device, travels with this account\u2019s backups, and is never uploaded.')+'</p></span></div>'
+  +'<label style="display:block;margin-top:14px"><input type="checkbox" id="holidayToggle332" onchange="holidayToggle332(this.checked)"> '+L332('今日页节日点缀（按本执业的节假日日历，在节日当天显示节日问候与图案）','Holiday accents on the Today page (a holiday greeting and motif on practice holidays)')+'</label>';
+  var tabs=el332('settingsTabs');if(tabs&&tabs.parentElement)tabs.parentElement.insertBefore(card,tabs.nextSibling);else sec.appendChild(card)}
+ var ht=el332('holidayToggle332');if(ht)ht.checked=!(db.settings&&db.settings.holidayAccent332===false);
+ refreshAvatarSurfaces332()}
+function holidayToggle332(on){db.settings=db.settings||{};db.settings.holidayAccent332=!!on;save();renderGreeting332();toast(on?L332('节日点缀已开启','Holiday accents on'):L332('节日点缀已关闭','Holiday accents off'))}
+function avPick332(){var f=el332('avFile332');if(f)f.click()}
+var __avCrop332=null;
+function avFileChosen332(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+ if(!/^image\/(png|jpeg)$/.test(f.type)){alert(L332('请选择 JPG 或 PNG 图片。','Please choose a JPG or PNG image.'));return}
+ var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){openAvatarCrop332(img)};img.onerror=function(){alert(L332('图片读取失败，请换一张试试。','That image could not be read; please try another.'))};img.src=String(rd.result)};rd.readAsDataURL(f)}
+function ensureAvatarDialog332(){if(el332('avDialog332'))return;var d=document.createElement('dialog');d.id='avDialog332';
+ d.innerHTML='<div class="inner"><h3>'+L332('调整头像','Adjust your photo')+'</h3><p class="muted">'+L332('拖动图片调整位置，用滑杆缩放，圆形区域即为头像。','Drag to reposition, use the slider to zoom; the circle is your photo.')+'</p><div class="av-crop332" id="avCropBox332"><canvas id="avCanvas332" width="264" height="264"></canvas><div class="av-circle332"></div></div><div class="row" style="align-items:center;gap:10px;margin-top:10px"><span>'+L332('缩放','Zoom')+'</span><input type="range" id="avZoom332" min="100" max="300" value="100" style="flex:1" oninput="avZoom332(this.value)"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="secondary" onclick="avDialog332.close()">'+L332('取消','Cancel')+'</button> <button type="button" class="primary" onclick="avSave332()">'+L332('保存头像','Save photo')+'</button></div></div>';
+ document.body.appendChild(d);
+ var box=d.querySelector('#avCropBox332');var cv=d.querySelector('#avCanvas332');var drag=null;
+ cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,ox:__avCrop332.x,oy:__avCrop332.y};try{cv.setPointerCapture(e.pointerId)}catch(err){}});
+ cv.addEventListener('pointermove',function(e){if(!drag||!__avCrop332)return;__avCrop332.x=drag.ox+(e.clientX-drag.x);__avCrop332.y=drag.oy+(e.clientY-drag.y);avDraw332()});
+ cv.addEventListener('pointerup',function(){drag=null});cv.addEventListener('pointercancel',function(){drag=null})}
+function openAvatarCrop332(img){ensureAvatarDialog332();var S=264;var base=Math.max(S/img.width,S/img.height);
+ __avCrop332={img:img,base:base,zoom:1,x:(S-img.width*base)/2,y:(S-img.height*base)/2};
+ el332('avZoom332').value=100;el332('avDialog332').showModal();avDraw332()}
+function avZoom332(v){if(!__avCrop332)return;var S=264;var old=__avCrop332.base*__avCrop332.zoom;__avCrop332.zoom=Number(v)/100;var nw=__avCrop332.base*__avCrop332.zoom;
+ __avCrop332.x=S/2-((S/2-__avCrop332.x)/old)*nw;__avCrop332.y=S/2-((S/2-__avCrop332.y)/old)*nw;avDraw332()}
+function avDraw332(){var c=__avCrop332;if(!c)return;var cv=el332('avCanvas332');if(!cv)return;var ctx=cv.getContext('2d');var sc=c.base*c.zoom;
+ ctx.clearRect(0,0,264,264);ctx.drawImage(c.img,c.x,c.y,c.img.width*sc,c.img.height*sc)}
+function avSave332(){var c=__avCrop332;if(!c)return;var out=document.createElement('canvas');out.width=256;out.height=256;var ctx=out.getContext('2d');var sc=c.base*c.zoom*(256/264);
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,256,256);ctx.drawImage(c.img,c.x*(256/264),c.y*(256/264),c.img.width*sc,c.img.height*sc);
+ var url=out.toDataURL('image/jpeg',0.88);
+ if(currentAuthUser){avatars332()[currentAuthUser.username]=url;save();avMirrorPref332()}
+ el332('avDialog332').close();refreshAvatarSurfaces332();toast(L332('头像已保存','Photo saved'))}
+function avRemove332(){if(!currentAuthUser)return;if(!confirm(L332('移除当前头像？','Remove the current photo?')))return;
+ delete avatars332()[currentAuthUser.username];save();avMirrorPref332();refreshAvatarSurfaces332();toast(L332('头像已移除','Photo removed'))}
+ensureAvatarUi332();
+
+/* ---- 6) 今日页问候 + 节日点缀（全离线，本地日期表） ---- */
+var HOLIDAY_CN_332={'2025-01-28':['除夕','Lunar New Year\u2019s Eve','lantern'],'2025-01-29':['春节','Lunar New Year','lantern'],'2025-04-04':['清明节','Qingming Festival','leaf'],'2025-05-31':['端午节','Dragon Boat Festival','leaf'],'2025-10-06':['中秋节','Mid-Autumn Festival','moon'],'2026-02-16':['除夕','Lunar New Year\u2019s Eve','lantern'],'2026-02-17':['春节','Lunar New Year','lantern'],'2026-04-05':['清明节','Qingming Festival','leaf'],'2026-06-19':['端午节','Dragon Boat Festival','leaf'],'2026-09-25':['中秋节','Mid-Autumn Festival','moon'],'2027-02-05':['除夕','Lunar New Year\u2019s Eve','lantern'],'2027-02-06':['春节','Lunar New Year','lantern'],'2027-04-05':['清明节','Qingming Festival','leaf'],'2027-06-09':['端午节','Dragon Boat Festival','leaf'],'2027-09-15':['中秋节','Mid-Autumn Festival','moon'],'2028-01-25':['除夕','Lunar New Year\u2019s Eve','lantern'],'2028-01-26':['春节','Lunar New Year','lantern'],'2028-04-04':['清明节','Qingming Festival','leaf'],'2028-05-28':['端午节','Dragon Boat Festival','leaf'],'2028-10-03':['中秋节','Mid-Autumn Festival','moon']};
+var HOLIDAY_US_FIXED_332={'01-01':['元旦','New Year\u2019s Day','spark'],'06-19':['六月节','Juneteenth','spark'],'07-04':['美国独立日','Independence Day','spark'],'11-11':['退伍军人节','Veterans Day','spark'],'12-25':['圣诞节','Christmas Day','spark']};
+function nthWeekday332(y,m,wd,n){var d=new Date(y,m-1,1);var off=(wd-d.getDay()+7)%7;return 1+off+(n-1)*7}
+function lastWeekday332(y,m,wd){var d=new Date(y,m,0);var off=(d.getDay()-wd+7)%7;return d.getDate()-off}
+function holidayOn332(dateStr){if(!dateStr)return null;var cn=HOLIDAY_CN_332[dateStr];if(cn)return{nameZh:cn[0],nameEn:cn[1],motif:cn[2]};
+ var p=dateStr.split('-');var y=Number(p[0]),m=Number(p[1]),day=Number(p[2]);var md=p[1]+'-'+p[2];var fx=HOLIDAY_US_FIXED_332[md];if(fx)return{nameZh:fx[0],nameEn:fx[1],motif:fx[2]};
+ var floats=[[1,1,3,'马丁·路德·金日','Martin Luther King Jr. Day'],[2,1,3,'总统日','Presidents\u2019 Day'],[9,1,1,'劳动节','Labor Day'],[10,1,2,'哥伦布日','Columbus Day']];
+ for(var i=0;i<floats.length;i++){var f=floats[i];if(m===f[0]&&day===nthWeekday332(y,m,f[1],f[2]))return{nameZh:f[3],nameEn:f[4],motif:'spark'}}
+ if(m===5&&day===lastWeekday332(y,5,1))return{nameZh:'阵亡将士纪念日',nameEn:'Memorial Day',motif:'spark'};
+ if(m===11){var firstThu=nthWeekday332(y,11,4,1);if(day===firstThu+21)return{nameZh:'感恩节',nameEn:'Thanksgiving Day',motif:'leaf'}}
+ return null}
+window.__holiday332=holidayOn332;
+function greetWord332(h){if(h<12)return L332('早上好','Good morning');if(h<18)return L332('下午好','Good afternoon');return L332('晚上好','Good evening')}
+window.__greet332=greetWord332;
+function holidayMotif332(motif){var s='width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+ if(motif==='lantern')return '<svg '+s+'><path d="M9 2h6M12 2v2"/><ellipse cx="12" cy="10" rx="6" ry="6"/><path d="M12 4v12M7.5 6.5c-1 2.2-1 4.8 0 7M16.5 6.5c1 2.2 1 4.8 0 7"/><path d="M9 16h6M12 16v2M9.5 21l1-3M12.5 21l-1-3M14.5 21l-1.5-3"/></svg>';
+ if(motif==='moon')return '<svg '+s+'><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="M17 4l.6 1.6L19.2 6.2 17.6 6.8 17 8.4 16.4 6.8 14.8 6.2 16.4 5.6z"/></svg>';
+ if(motif==='leaf')return '<svg '+s+'><path d="M5 19C5 10 12 4.5 20 4.5c0 8-5.5 14.5-14.5 14.5"/><path d="M5 19c3-5.5 7-9.5 11-11.5"/></svg>';
+ return '<svg '+s+'><path d="M12 3l1.7 5.3L19.5 10l-5.8 1.7L12 17l-1.7-5.3L4.5 10l5.8-1.7z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>'}
+function renderGreeting332(){var dash=el332('dashboard');if(!dash)return;var host=el332('greet332');
+ if(!host){host=document.createElement('div');host.id='greet332';host.className='greet332';dash.insertBefore(host,dash.firstChild)}
+ var now=new Date();var name='';try{name=(currentAuthUser&&(currentAuthUser.displayName||currentAuthUser.username))||(db.settings&&db.settings.counselorName)||''}catch(e){}
+ var greet=greetWord332(now.getHours());
+ var dateStr=now.toLocaleDateString(lang332()==='en'?'en-US':'zh-CN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ var todayStr=(typeof todayLocal==='function')?todayLocal():now.toISOString().slice(0,10);
+ var hol=(db.settings&&db.settings.holidayAccent332===false)?null:holidayOn332(todayStr);
+ var holHtml='';
+ if(hol){var hn=lang332()==='en'?hol.nameEn:hol.nameZh;
+  holHtml='<div class="greet-hol332"><span class="greet-motif332">'+holidayMotif332(hol.motif)+'</span><span>'+esc332(hn)+L332('快乐！',' — enjoy the holiday!')+'</span></div>'}
+ host.innerHTML='<div class="greet-blob332 b1"></div><div class="greet-blob332 b2"></div><div class="greet-main332"><div class="greet-word332">'+esc332(greet)+(name?L332('，',', ')+esc332(name):'')+L332('！','!')+'</div><div class="greet-date332">'+esc332(dateStr)+'</div>'+holHtml+'</div>';
+ host.classList.toggle('is-holiday332',!!hol)}
+/* ---- 全局刷新包装：登录后 / 渲染后同步新界面 ---- */
+function refresh332(){try{ensureShortcutNav332()}catch(e){}try{renderShortcuts332()}catch(e){}try{ensureAvatarUi332()}catch(e){}try{renderGreeting332()}catch(e){}try{purgeModules332()}catch(e){}}
+(function(){if(typeof afterLogin==='function'){var _al=afterLogin;afterLogin=async function(){var r=await _al.apply(null,arguments);setTimeout(refresh332,80);return r}}})();
+(function(){var _ra=renderAll;renderAll=function(){var r=_ra.apply(null,arguments);setTimeout(refresh332,60);return r}})();
+(function(){var _sl=setUiLang;setUiLang=function(l,skip){var r=_sl(l,skip);setTimeout(refresh332,120);return r}})();
+refresh332();
+
+/* ---- 1) 表单与文档重排（分类段 / 编辑器页 / 元素对话框） ---- */
+var FE_TYPES_332=[['text','单行文本','Text Field'],['checkbox','多选','Multiple Choice'],['radio','单选','Single Choice'],['textarea','多行文本','Paragraph'],['date','日期','Date Field'],['number','数字','Numeric Field'],['yesno','是 / 否','Yes/No Field'],['likert','量表评分','Likert Scale'],['slider','滑动评分','Range Slider'],['signature','电子签名','Electronic Signature'],['header','分段标题','Section Header'],['group','字段组','Field Group'],['rich','富文本内容','Rich Content'],['divider','分隔线','Divider']];
+function feTypeLabel332(t){var f=FE_TYPES_332.find(function(x){return x[0]===t});if(!f)return t||'';return lang332()==='en'?f[2]:f[1]}
+var FORM_BUILTIN_NAMES_332=['来访者登记表','心理咨询知情同意确认','咨询设置确认','远程咨询知情同意书','生活教练服务协议','电子邮件与短信沟通同意书','社交媒体政策同意书','伴侣 / 家庭咨询附加协议','隐私实践通知确认','来访者权利与咨询师职责告知','远程咨询紧急情况告知','线上咨询小贴士','接待访谈问卷','心理咨询知情同意书','安全计划（美国版 Safety Plan）'];
+function formIsBuiltin332(f){return FORM_BUILTIN_NAMES_332.indexOf(f.name)>=0||!!f.__gen328}
+var __formsTab332='forms',__formsSeg332='mine',__formEdit332='';
+function openMenu332(btn,items){closeMenu332();var m=document.createElement('div');m.className='menu332';m.id='menu332';
+ m.innerHTML=items.map(function(it,i){return '<button type="button" data-mi="'+i+'" class="'+(it.danger?'danger':'')+'">'+esc332(it.label)+'</button>'}).join('');
+ document.body.appendChild(m);var r=btn.getBoundingClientRect();m.style.top=(r.bottom+6+window.scrollY)+'px';m.style.left=Math.max(8,(r.right-m.offsetWidth+window.scrollX))+'px';
+ m.querySelectorAll('button').forEach(function(b){b.onclick=function(){var it=items[Number(b.getAttribute('data-mi'))];closeMenu332();if(it&&it.fn)it.fn()}});
+ setTimeout(function(){document.addEventListener('click',closeMenu332,{once:true})},10)}
+function closeMenu332(){var m=el332('menu332');if(m)m.remove()}
+function syncFormRecMirror332(){var mir=el332('formRecClientFilter');if(!mir)return;var cur=mir.value;mir.innerHTML='<option value="">'+L332('全部来访者','All clients')+'</option>'+(db.clients||[]).map(function(c){return '<option value="'+c.id+'">'+esc332(c.name)+'</option>'}).join('');if(cur)mir.value=cur}
+function mountForms332(){var sec=el332('forms');if(!sec||el332('formsHome332'))return;
+ sec.innerHTML='<div class="between row"><div><h2>'+L332('表单与文档','Forms & Documents')+'</h2><div class="muted">'+L332('登记表、知情同意与自定义问卷：建立表单模板，分发给来访者并跟踪填写与签署状态。','Intake forms, consents and custom questionnaires: build form templates, assign them to clients and track completion and signing.')+'</div></div></div>'
+ +'<div class="f332-tabs"><button type="button" data-ftab="forms" class="active" onclick="setFormsTab332(\'forms\')">'+L332('表单','Forms')+'</button><button type="button" data-ftab="docs" onclick="setFormsTab332(\'docs\')">'+L332('分发记录','Documents')+'</button><button type="button" data-ftab="files" onclick="setFormsTab332(\'files\')">'+L332('内部文件','Internal Files')+'</button></div>'
+ +'<div id="formsHome332"></div><div id="formsDocs332" style="display:none"></div><div id="formsFiles332" style="display:none"></div><select id="formRecClientFilter" style="display:none"></select>';
+ syncFormRecMirror332();
+ renderForms332()}
+function setFormsTab332(t){__formsTab332=t;document.querySelectorAll('.f332-tabs button').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-ftab')===t)});
+ var h=el332('formsHome332'),d=el332('formsDocs332'),f=el332('formsFiles332');if(h)h.style.display=t==='forms'?'':'none';if(d)d.style.display=t==='docs'?'':'none';if(f)f.style.display=t==='files'?'':'none';
+ if(t==='forms')renderFormsHome332();if(t==='docs')renderDocs332();if(t==='files')renderFiles332()}
+function renderForms332(){if(!el332('formsHome332'))return;if(__formsTab332==='docs')renderDocs332();else if(__formsTab332==='files')renderFiles332();else renderFormsHome332()}
+(function(){var _rf=renderForms;renderForms=function(){if(el332('formsHome332')){renderForms332()}else{_rf()}}})();
+(function(){if(typeof setFormsTab!=='function')return;var _sft=setFormsTab;setFormsTab=function(t){if(el332('formsHome332')){setFormsTab332(t==='arch'?'files':(t==='docs'?'docs':'forms'))}else{_sft(t)}}})();
+(function(){var _sv2=showView;showView=function(v){_sv2(v);if(v==='forms'){try{mountForms332();syncFormRecMirror332()}catch(e){}}}})();
+function setFormsSeg332(s){__formsSeg332=s;renderFormsHome332()}
+function renderFormsHome332(){var host=el332('formsHome332');if(!host)return;if(typeof ensureV38Seeds==='function')ensureV38Seeds();
+ var seg=__formsSeg332;
+ var html='<div class="f332-seg"><button type="button" class="'+(seg==='mine'?'active':'')+'" onclick="setFormsSeg332(\'mine\')">'+L332('我的表单','My Forms')+'</button><button type="button" class="'+(seg==='system'?'active':'')+'" onclick="setFormsSeg332(\'system\')">'+L332('系统模板','System Templates')+'</button></div>'
+ +'<p class="f332-banner">'+L332('表单按用途分类。点分类右侧的「+ 添加」新建表单；点表单名进入编辑器。','Forms are grouped by purpose. Use + Add in a category to create one; select a form name to open its editor.')+'</p>';
+ var cats=(typeof FORM_CATS_V310!=='undefined')?FORM_CATS_V310:[['知情同意',''],['筛查与评估',''],['登记表',''],['问卷',''],['确认书',''],['其他','']];
+ var catName=(typeof FORM_CAT_NAME_V310!=='undefined')?FORM_CAT_NAME_V310:{};
+ var all=(db.forms||[]).filter(function(f){return !f.archived});
+ var inSeg=function(f){return seg==='system'?formIsBuiltin332(f):!formIsBuiltin332(f)};
+ var known=new Set(cats.map(function(c){return c[0]}));
+ var renderCat=function(cat,desc){var rows=all.filter(function(f){return (f.kind||'其他')===cat&&inSeg(f)});
+  var h='<div class="f332-cat"><div class="f332-cathead"><h4>'+esc332(catName[cat]||cat)+'</h4><button type="button" class="f332-add" onclick="openFormNew332(\''+esc332(cat)+'\')">+ '+L332('添加','Add')+'</button></div>'+(desc?'<div class="muted" style="margin-bottom:6px">'+esc332(desc)+'</div>':'');
+  if(!rows.length)h+='<div class="muted" style="padding:4px 0 10px">'+L332('暂无表单','No forms yet')+'</div>';
+  h+=rows.map(function(f){return formRow332(f,seg)}).join('');return h+'</div>'};
+ html+=cats.map(function(c){return renderCat(c[0],c[1])}).join('');
+ var left=all.filter(function(f){return !known.has(f.kind||'其他')&&inSeg(f)});
+ if(left.length)html+='<div class="f332-cat"><div class="f332-cathead"><h4>'+L332('其他','Other')+'</h4></div>'+left.map(function(f){return formRow332(f,seg)}).join('')+'</div>';
+ host.innerHTML=html}
+function formRow332(f,seg){var tags=(f.isDefault?'<span class="pill f332-pill">'+L332('默认','Default')+'</span> ':'')+(f.isRequired?'<span class="pill f332-pill">'+L332('必填','Required')+'</span> ':'');
+ var menuAct=seg==='system'?"formMenu332(event,'"+f.id+"','system')":"formMenu332(event,'"+f.id+"','mine')";
+ return '<div class="f332-row"><div class="f332-rowmain"><a class="action f332-name" onclick="openFormEditor332(\''+f.id+'\')">'+esc332(f.name)+'</a> '+tags+'<div class="muted">'+(f.fields?f.fields.length:0)+' '+L332('个字段','fields')+(f.richText!=null&&f.richText!==''?' · '+L332('富文本正文','Rich text'):'')+'</div></div><button type="button" class="f332-dots" onclick="'+menuAct+'" aria-label="'+L332('更多操作','More actions')+'">···</button></div>'}
+function formMenu332(ev,id,seg){ev.stopPropagation();var f=(db.forms||[]).find(function(x){return x.id===id});if(!f)return;var items;
+ if(seg==='system'){items=[{label:L332('预览','Preview'),fn:function(){openFormPreview332(id)}},{label:L332('复制到我的表单并编辑','Copy to My Forms and edit'),fn:function(){var c=cloneForm332(f);openFormEditor332(c.id)}}]}
+ else{items=[{label:L332('预览','Preview'),fn:function(){openFormPreview332(id)}},{label:L332('分发给来访者','Assign to a client'),fn:function(){openFormAssign(id)}},{label:L332('打印空白表单','Print blank form'),fn:function(){if(typeof printFormTemplate==='function')printFormTemplate(id)}},{label:L332('删除','Delete'),danger:true,fn:function(){del('forms',id);setTimeout(renderForms332,60)}}]}
+ openMenu332(ev.currentTarget,items)}
+function cloneForm332(f){var c=JSON.parse(JSON.stringify(f));c.id=uid();c.name=f.name+L332('（副本）',' (copy)');c.createdAt=new Date().toISOString();c.updatedAt=c.createdAt;(c.fields||[]).forEach(function(x){x.id=uid()});db.forms.push(c);persistWorkspace('复制表单');return c}
+function openFormNew332(cat){ensureFormNewDialog332();var sel=el332('fnTpl332');var inCat=(db.forms||[]).filter(function(f){return (f.kind||'其他')===cat&&!f.archived});
+ sel.innerHTML='<option value="">'+L332('空白表单','New Blank Form')+'</option>'+inCat.map(function(f){return '<option value="'+f.id+'">'+esc332(f.name)+'</option>'}).join('');
+ el332('fnName332').value='';el332('fnCreate332').disabled=true;el332('fnDlg332').setAttribute('data-cat',cat);
+ var richWrap=el332('fnRichWrap332');if(richWrap)richWrap.style.display=(cat==='知情同意')?'':'none';
+ el332('fnDlg332').showModal()}
+function ensureFormNewDialog332(){if(el332('fnDlg332'))return;var d=document.createElement('dialog');d.id='fnDlg332';d.className='f332-dialog';
+ d.innerHTML='<div class="inner"><h3>'+L332('新建表单','New form')+'</h3><div class="field"><label>'+L332('从模板开始','Start from a template')+'</label><select id="fnTpl332"></select></div><div class="field"><label>'+L332('表单名称','Form name')+'</label><input id="fnName332"></div><div class="field" id="fnRichWrap332" style="display:none"><label>'+L332('正文（同意书以富文本正文编辑，可先留空，建好后在编辑器里填写）','Content (consent forms are rich-text documents; you can leave this blank and write it in the editor)')+'</label><textarea id="fnRich332" rows="6"></textarea></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="secondary" onclick="fnDlg332.close()">'+L332('取消','Cancel')+'</button> <button type="button" class="primary" id="fnCreate332" onclick="createForm332()" disabled>'+L332('创建','Create')+'</button></div></div>';
+ document.body.appendChild(d);el332('fnName332').addEventListener('input',function(){el332('fnCreate332').disabled=!el332('fnName332').value.trim()})}
+function createForm332(){var cat=el332('fnDlg332').getAttribute('data-cat')||'其他';var name=el332('fnName332').value.trim();if(!name)return;var tplId=el332('fnTpl332').value;
+ var f;
+ if(tplId){var src=(db.forms||[]).find(function(x){return x.id===tplId});f=JSON.parse(JSON.stringify(src));f.id=uid();f.name=name;f.kind=cat;f.createdAt=new Date().toISOString();f.updatedAt=f.createdAt;(f.fields||[]).forEach(function(x){x.id=uid()});delete f.__gen328}
+ else{f={id:uid(),name:name,kind:cat,fields:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};if(cat==='知情同意'){f.richText=(el332('fnRich332')||{}).value||''}}
+ db.forms.push(f);persistWorkspace('新建表单');el332('fnDlg332').close();renderForms332();openFormEditor332(f.id)}
+function renderDocs332(){var host=el332('formsDocs332');if(!host)return;var recs=(db.formRecords||[]).slice().sort(function(a,b){return (b.assignedDate||'').localeCompare(a.assignedDate||'')});
+ var clients='<option value="">'+L332('全部来访者','All clients')+'</option>'+(db.clients||[]).map(function(c){return '<option value="'+c.id+'">'+esc332(c.name)+'</option>'}).join('');
+ var cur=el332('docFilter332')?el332('docFilter332').value:'';
+ if(cur)recs=recs.filter(function(r){return r.clientId===cur});
+ var rows=recs.map(function(r){var f=(db.forms||[]).find(function(x){return x.id===r.formId});var done=(r.status==='已完成'||r.status==='已签署');
+  return '<tr><td>'+esc332(typeof cn==='function'?cn(r.clientId):'')+'</td><td>'+esc332(f?f.name:L332('（模板已删除）','(template deleted)'))+'</td><td>'+esc332(r.assignedDate||'—')+'</td><td>'+esc332(r.filledDate||r.signedDate||'—')+'</td><td><span class="pill '+(done?'f332-ok':'f332-pend')+'">'+esc332(r.status||'')+'</span></td><td><button type="button" class="secondary small" onclick="openFormFill(\''+r.id+'\')">'+L332('打开','Open')+'</button> <button type="button" class="secondary small" onclick="del(\'formRecords\',\''+r.id+'\');setTimeout(renderForms332,60)">'+L332('删除','Delete')+'</button></td></tr>'}).join('');
+ host.innerHTML='<div class="row" style="margin-bottom:10px"><select id="docFilter332" onchange="renderDocs332()">'+clients+'</select> <button type="button" class="secondary" onclick="openFormAssign()">'+L332('分发表单','Assign a form')+'</button> <button type="button" class="secondary" onclick="printFormPacket()">'+L332('打印表单包','Print form packet')+'</button></div>'
+ +(recs.length?'<table><tr><th>'+L332('来访者','Client')+'</th><th>'+L332('表单','Form')+'</th><th>'+L332('分发日期','Assigned')+'</th><th>'+L332('完成日期','Completed')+'</th><th>'+L332('状态','Status')+'</th><th></th></tr>'+rows+'</table>':'<div class="empty">'+L332('暂无分发记录','No documents yet')+'</div>');
+ var nf=el332('docFilter332');if(nf)nf.value=cur;var mir=el332('formRecClientFilter');if(mir){syncFormRecMirror332();mir.value=cur}}
+function renderFiles332(){var host=el332('formsFiles332');if(!host)return;var a=(db.forms||[]).filter(function(f){return f.archived});
+ host.innerHTML='<p class="muted">'+L332('已归档的表单模板保存在这里，不会出现在分发列表中；可随时恢复。','Archived form templates live here and stay out of the assign list; restore them any time.')+'</p>'
+ +(a.length?a.map(function(f){return '<div class="item"><div><b>'+esc332(f.name)+'</b><div class="muted">'+esc332(f.kind||'')+' · '+(f.fields?f.fields.length:0)+' '+L332('个字段','fields')+'</div></div><button type="button" class="secondary" onclick="unarchiveForm332(\''+f.id+'\')">'+L332('恢复','Restore')+'</button></div>'}).join(''):'<div class="empty">'+L332('暂无已归档表单','No archived forms')+'</div>')}
+function unarchiveForm332(id){var f=(db.forms||[]).find(function(x){return x.id===id});if(!f)return;f.archived=false;f.updatedAt=new Date().toISOString();persistWorkspace('恢复表单模板');renderForms332();toast(L332('模板已恢复','Template restored'))}
+
+/* ---- 表单编辑器（整页） ---- */
+function ensureFormEditor332(){if(el332('formEditor332'))return;var main=document.querySelector('main');if(!main)return;var s=document.createElement('section');s.id='formEditor332';s.className='view';
+ s.innerHTML='<div class="fe332-wrap"><div class="fe332-head"><button type="button" class="secondary" onclick="showView(\'forms\')">← '+L332('表单','Forms')+'</button><span class="fe332-tools"><button type="button" class="secondary" onclick="feHeadMenu332(event)">···</button> <button type="button" class="secondary" onclick="openFormSettings332()">'+L332('设置','Settings')+'</button> <button type="button" class="secondary" onclick="fePrint332()">'+L332('打印','Print')+'</button></span></div><h2 id="feName332" class="fe332-name"></h2><div id="feBody332"></div><button type="button" class="fe-add332" id="feAddBtn332" onclick="openElementDialog332(\'\')">'+L332('添加新元素','Add New Element')+'</button></div>';
+ main.appendChild(s)}
+function openFormEditor332(id){__formEdit332=id;ensureFormEditor332();showView('formEditor332');feRender332()}
+function feForm332(){return (db.forms||[]).find(function(x){return x.id===__formEdit332})}
+function fePrint332(){if(typeof printFormTemplate==='function')printFormTemplate(__formEdit332)}
+function feHeadMenu332(ev){ev.stopPropagation();var f=feForm332();if(!f)return;
+ openMenu332(ev.currentTarget,[{label:L332('预览','Preview'),fn:function(){openFormPreview332(f.id)}},{label:L332('复制表单','Clone form'),fn:function(){var c=cloneForm332(f);openFormEditor332(c.id)}},{label:L332('归档','Archive'),fn:function(){f.archived=true;f.updatedAt=new Date().toISOString();persistWorkspace('归档表单');showView('forms');renderForms332();toast(L332('表单已归档','Form archived'))}},{label:L332('永久删除','Permanently remove'),danger:true,fn:function(){del('forms',f.id);showView('forms');setTimeout(renderForms332,60)}}])}
+function feRender332(){var f=feForm332();if(!f)return;el332('feName332').textContent=f.name||'';var host=el332('feBody332');var addBtn=el332('feAddBtn332');
+ if(f.richText!=null){if(addBtn)addBtn.style.display='none';
+  host.innerHTML='<p class="muted">'+L332('这是一份富文本表单（同意书类），正文如下，在此直接编辑：','This is a rich-text form (consent-style). Edit its content directly:')+'</p><textarea id="feRich332" rows="18" style="width:100%">'+esc332(f.richText)+'</textarea><div class="row" style="margin-top:10px"><button type="button" class="primary" onclick="feSaveRich332()">'+L332('保存正文','Save content')+'</button></div>';return}
+ if(addBtn)addBtn.style.display='';
+ host.innerHTML=(f.fields&&f.fields.length)?f.fields.map(function(fd){return feCard332(fd)}).join(''):'<div class="empty">'+L332('还没有元素。点下方「添加新元素」开始。','No elements yet. Use Add New Element below to start.')+'</div>'}
+function feSaveRich332(){var f=feForm332();if(!f)return;f.richText=el332('feRich332').value;f.updatedAt=new Date().toISOString();persistWorkspace('表单正文');toast(L332('正文已保存','Content saved'))}
+function feCard332(fd){return '<div class="fe-card332"><div class="fe-cardtop"><span class="fe-typetag332">'+esc332(feTypeLabel332(fd.type))+'</span><button type="button" class="f332-dots" onclick="feCardMenu332(event,\''+fd.id+'\')" aria-label="'+L332('更多操作','More actions')+'">···</button></div>'
+ +'<div class="fe-label332">'+esc332(fd.label||L332('（未命名）','(untitled)'))+'</div>'
+ +(fd.instructions?'<div class="muted">'+esc332(fd.instructions)+'</div>':'')
+ +'<div class="fe-prev332">'+fePreview332(fd,true)+'</div></div>'}
+function feCardMenu332(ev,fid){ev.stopPropagation();openMenu332(ev.currentTarget,[{label:L332('编辑','Edit'),fn:function(){openElementDialog332(fid)}},{label:L332('删除','Delete'),danger:true,fn:function(){var f=feForm332();if(!f)return;f.fields=(f.fields||[]).filter(function(x){return x.id!==fid});f.updatedAt=new Date().toISOString();persistWorkspace('删除表单元素');feRender332()}}])}
+function fePreview332(fd,disabled){var h=fePreviewRaw332(fd);return disabled?h:h.split(' disabled').join('')}
+function fePreviewRaw332(fd){
+ switch(fd.type){
+  case 'text':return '<input disabled placeholder="">';
+  case 'textarea':return '<textarea disabled rows="2"></textarea>';
+  case 'number':return '<input type="number" disabled>';
+  case 'date':return '<input disabled placeholder="YYYY-MM-DD" style="max-width:200px">';
+  case 'radio':case 'yesno':return (fd.options&&fd.options.length?fd.options:(fd.type==='yesno'?['是','否']:[])).map(function(o){return '<label class="checkitem" style="margin-right:12px;display:inline-flex;width:auto"><input type="radio" disabled> '+esc332(o)+'</label>'}).join('');
+  case 'checkbox':return (fd.options||[]).map(function(o){return '<label class="checkitem" style="margin-right:12px;display:inline-flex;width:auto"><input type="checkbox" disabled> '+esc332(o)+'</label>'}).join('');
+  case 'signature':return '<div class="fe-sign332"><span>'+L332('签名','Signature')+'</span><span>'+L332('日期','Date')+'</span></div>';
+  case 'likert':{var n=(fd.options&&fd.options.length)||fd.count||5;var s='';for(var i=0;i<n;i++)s+='<label class="fe-lik332"><input type="radio" disabled><span>'+esc332((fd.options&&fd.options[i])||String(i+1))+'</span></label>';return '<div class="fe-likrow332">'+s+'</div>'}
+  case 'slider':return '<input type="range" disabled min="'+(fd.min!=null?fd.min:0)+'" max="'+(fd.max!=null?fd.max:10)+'" step="'+(fd.step!=null?fd.step:1)+'" value="'+(fd.min!=null?fd.min:0)+'">';
+  case 'header':return '';
+  case 'divider':return '<hr>';
+  case 'rich':return '<div class="fe-richprev332">'+esc332(fd.richText||'').replace(/\n/g,'<br>')+'</div>';
+  case 'group':return '<div class="fe-group332">'+L332('字段组（在填写时作为一个分组出现）','Field group (appears as a grouped section when filled)')+'</div>';
+  default:return '<input disabled>'}}
+/* ---- 元素编辑对话框 ---- */
+var __feElId332='';
+function ensureElementDialog332(){if(el332('feElDlg332'))return;var d=document.createElement('dialog');d.id='feElDlg332';d.className='f332-dialog';
+ d.innerHTML='<div class="inner"><h3 id="feElTitle332">'+L332('添加新元素','Add New Element')+'</h3>'
+ +'<div class="field"><label>'+L332('元素类型','Element Type')+'</label><select id="feElType332" onchange="feElTypeChanged332()">'+FE_TYPES_332.map(function(t){return '<option value="'+t[0]+'">'+esc332(lang332()==='en'?t[2]:t[1])+'</option>'}).join('')+'</select></div>'
+ +'<div class="field" id="feElLabelWrap332"><label>'+L332('标签','Label')+'</label><input id="feElLabel332"></div>'
+ +'<div class="field" id="feElInsWrap332"><label>'+L332('说明（可选）','Instructions')+'</label><input id="feElIns332"></div>'
+ +'<div class="field" id="feElOptWrap332" style="display:none"><label>'+L332('选项','Options')+'</label><div id="feElOpts332"></div><button type="button" class="secondary small" onclick="feElAddOpt332()">'+L332('添加选项','Add Option')+'</button></div>'
+ +'<div class="field" id="feElLikWrap332" style="display:none"><label>'+L332('选项个数','Number of Options')+'</label><input type="number" id="feElLikCount332" min="2" max="9" value="5"><label style="margin-top:8px">'+L332('各档标签（逗号分隔，可留空用数字）','Labels (comma-separated; leave blank for numbers)')+'</label><input id="feElLikLabels332"><p class="muted" id="feElLikPrev332"></p></div>'
+ +'<div class="field" id="feElSliWrap332" style="display:none"><div class="row"><span style="flex:1"><label>'+L332('最小值','Minimum')+'</label><input type="number" id="feElSliMin332" value="0"></span><span style="flex:1"><label>'+L332('最大值','Maximum')+'</label><input type="number" id="feElSliMax332" value="10"></span><span style="flex:1"><label>'+L332('步长','Step')+'</label><input type="number" id="feElSliStep332" value="1"></span></div><input type="range" id="feElSliPrev332" min="0" max="10" step="1" value="0" style="margin-top:8px"></div>'
+ +'<div class="field" id="feElRichWrap332" style="display:none"><label>'+L332('内容','Content')+'</label><textarea id="feElRich332" rows="6"></textarea></div>'
+ +'<label class="field" id="feElReqWrap332" style="display:block"><input type="checkbox" id="feElRequired332"> '+L332('必填','Required')+'</label>'
+ +'<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="secondary" onclick="feElDlg332.close()">'+L332('取消','Cancel')+'</button> <button type="button" class="primary" onclick="feElSave332()">'+L332('保存','Save')+'</button></div></div>';
+ document.body.appendChild(d)}
+function feElAddOpt332(val){var host=el332('feElOpts332');var row=document.createElement('div');row.className='fe-optrow332';
+ row.innerHTML='<input value="'+esc332(val||'')+'"><button type="button" class="secondary small" onclick="this.parentElement.remove()">×</button>';host.appendChild(row)}
+function feElTypeChanged332(){var t=el332('feElType332').value;
+ var show=function(id,on){var e=el332(id);if(e)e.style.display=on?'':'none'};
+ show('feElOptWrap332',t==='radio'||t==='checkbox');show('feElLikWrap332',t==='likert');show('feElSliWrap332',t==='slider');show('feElRichWrap332',t==='rich');
+ show('feElReqWrap332',['likert','slider','header','rich','divider'].indexOf(t)<0);
+ show('feElInsWrap332',['header','divider'].indexOf(t)<0);show('feElLabelWrap332',t!=='divider')}
+function openElementDialog332(fid){ensureElementDialog332();var f=feForm332();if(!f)return;__feElId332=fid||'';
+ var fd=(f.fields||[]).find(function(x){return x.id===fid});
+ el332('feElTitle332').textContent=fd?L332('编辑元素','Edit Form Element'):L332('添加新元素','Add New Element');
+ el332('feElType332').value=fd?fd.type:'text';el332('feElLabel332').value=fd?fd.label||'':'';el332('feElIns332').value=fd?fd.instructions||'':'';
+ el332('feElRequired332').checked=!!(fd&&fd.required);
+ el332('feElOpts332').innerHTML='';var opts=fd?(fd.options||[]):['Option 1','Option 2'];opts.forEach(function(o){feElAddOpt332(o)});
+ el332('feElLikCount332').value=(fd&&fd.count)||5;el332('feElLikLabels332').value=(fd&&fd.options)?fd.options.join(','):'';
+ el332('feElSliMin332').value=fd&&fd.min!=null?fd.min:0;el332('feElSliMax332').value=fd&&fd.max!=null?fd.max:10;el332('feElSliStep332').value=fd&&fd.step!=null?fd.step:1;
+ el332('feElRich332').value=fd?fd.richText||'':'';
+ feElTypeChanged332();el332('feElDlg332').showModal()}
+function feElSave332(){var f=feForm332();if(!f)return;var t=el332('feElType332').value;var label=el332('feElLabel332').value.trim();
+ if(t!=='divider'&&t!=='rich'&&!label)return alert(L332('请填写标签。','Please enter a label.'));
+ var fd={id:__feElId332||uid(),label:label,type:t,options:[],required:el332('feElRequired332').checked,instructions:el332('feElIns332').value.trim()};
+ if(t==='radio'||t==='checkbox'){fd.options=Array.prototype.map.call(el332('feElOpts332').querySelectorAll('input'),function(i){return i.value.trim()}).filter(Boolean);if(!fd.options.length)return alert(L332('请至少填写一个选项。','Please add at least one option.'))}
+ if(t==='yesno')fd.options=['是','否'];
+ if(t==='likert'){fd.count=Math.max(2,Math.min(9,Number(el332('feElLikCount332').value)||5));fd.options=el332('feElLikLabels332').value.split(/[,，]/).map(function(x){return x.trim()}).filter(Boolean)}
+ if(t==='slider'){fd.min=Number(el332('feElSliMin332').value)||0;fd.max=Number(el332('feElSliMax332').value)||10;fd.step=Number(el332('feElSliStep332').value)||1}
+ if(t==='rich')fd.richText=el332('feElRich332').value;
+ if(!Array.isArray(f.fields))f.fields=[];
+ var i=f.fields.findIndex(function(x){return x.id===fd.id});if(i>=0)f.fields[i]=Object.assign({},f.fields[i],fd);else f.fields.push(fd);
+ f.updatedAt=new Date().toISOString();persistWorkspace('表单元素');el332('feElDlg332').close();feRender332();toast(L332('元素已保存','Element saved'))}
+/* ---- 表单设置对话框 ---- */
+function ensureFormSettingsDialog332(){if(el332('feSetDlg332'))return;var d=document.createElement('dialog');d.id='feSetDlg332';d.className='f332-dialog';
+ d.innerHTML='<div class="inner"><h3>'+L332('表单设置','Form Settings')+'</h3><div class="field"><label>'+L332('名称','Name')+'</label><input id="feSetName332"></div>'
+ +'<label style="display:block;margin-top:10px"><input type="checkbox" id="feSetAuto332"> '+L332('自动指派给所有新来访者','Automatically assign this form to all new clients')+'</label>'
+ +'<label style="display:block;margin-top:8px"><input type="checkbox" id="feSetReq332"> '+L332('必填（咨询师可个案豁免）','Required (clinicians can override for a client)')+'</label>'
+ +'<label style="display:block;margin-top:8px"><input type="checkbox" id="feSetCounter332"> '+L332('需要会签','Needs Countersignature')+'</label>'
+ +'<label style="display:block;margin-top:8px"><input type="checkbox" id="feSetDefault332"> '+L332('设为默认表单','Default form')+'</label>'
+ +'<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="secondary" onclick="feSetDlg332.close()">'+L332('取消','Cancel')+'</button> <button type="button" class="primary" onclick="feSetSave332()">'+L332('保存','Save')+'</button></div></div>';
+ document.body.appendChild(d)}
+function openFormSettings332(){ensureFormSettingsDialog332();var f=feForm332();if(!f)return;
+ el332('feSetName332').value=f.name||'';el332('feSetAuto332').checked=!!f.autoAssign332;el332('feSetReq332').checked=!!f.isRequired;el332('feSetCounter332').checked=!!f.countersign332;el332('feSetDefault332').checked=!!f.isDefault;
+ el332('feSetDlg332').showModal()}
+function feSetSave332(){var f=feForm332();if(!f)return;var nm=el332('feSetName332').value.trim();if(!nm)return alert(L332('请填写表单名称。','Please enter the form name.'));
+ f.name=nm;f.autoAssign332=el332('feSetAuto332').checked;f.isRequired=el332('feSetReq332').checked;f.countersign332=el332('feSetCounter332').checked;f.isDefault=el332('feSetDefault332').checked;f.updatedAt=new Date().toISOString();
+ persistWorkspace('表单设置');el332('feSetDlg332').close();feRender332();renderForms332();toast(L332('表单设置已保存','Form settings saved'))}
+/* ---- 预览对话框 ---- */
+var __fePrevView332='client';
+function ensureFormPreviewDialog332(){if(el332('fePrevDlg332'))return;var d=document.createElement('dialog');d.id='fePrevDlg332';d.className='f332-dialog wide';
+ d.innerHTML='<div class="inner"><h3>'+L332('表单预览','Form Preview')+'</h3><div class="f332-seg"><button type="button" id="fePrevClient332" class="active" onclick="fePrevSet332(\'client\')">'+L332('来访者视图','Client View')+'</button><button type="button" id="fePrevClin332" onclick="fePrevSet332(\'clinician\')">'+L332('咨询师视图','Clinician View')+'</button></div><h4 id="fePrevName332" style="margin:10px 0"></h4><div id="fePrevBody332"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="secondary" onclick="fePrevDlg332.close()">'+L332('关闭','Close')+'</button></div></div>';
+ document.body.appendChild(d)}
+function openFormPreview332(id){ensureFormPreviewDialog332();var f=(db.forms||[]).find(function(x){return x.id===id});if(!f)return;el332('fePrevDlg332').setAttribute('data-fid',id);__fePrevView332='client';fePrevRender332();el332('fePrevDlg332').showModal()}
+function fePrevSet332(v){__fePrevView332=v;fePrevRender332()}
+function fePrevRender332(){var id=el332('fePrevDlg332').getAttribute('data-fid');var f=(db.forms||[]).find(function(x){return x.id===id});if(!f)return;
+ el332('fePrevClient332').classList.toggle('active',__fePrevView332==='client');el332('fePrevClin332').classList.toggle('active',__fePrevView332==='clinician');
+ el332('fePrevName332').textContent=f.name||'';
+ var dis=__fePrevView332==='clinician';
+ el332('fePrevBody332').innerHTML=(f.richText!=null)?'<div class="fe-richprev332">'+f.richText+'</div>':(f.fields||[]).map(function(fd){return '<div style="margin-bottom:12px"><label>'+esc332(fd.label)+(fd.required?' *':'')+'</label>'+(fd.instructions?'<div class="muted">'+esc332(fd.instructions)+'</div>':'')+'<div>'+fePreview332(fd,dis)+'</div></div>'}).join('')}
+/* ---- 填写对话框：新元素类型的渲染（替换原 openFormFill，保存仍走原 saveFormFill） ---- */
+(function(){if(typeof openFormFill!=='function')return;openFormFill=function(rid){
+ var r=(db.formRecords||[]).find(function(x){return x.id===rid});if(!r)return;
+ var f=(db.forms||[]).find(function(x){return x.id===r.formId});if(!f)return alert(L332('表单模板已被删除，无法填写。','The form template was deleted and cannot be filled.'));
+ el332('ffRecId').value=r.id;el332('ffTitle').textContent=f.name+' · '+(typeof cn==='function'?cn(r.clientId):'');el332('ffStatus').value=r.status||'待填写';
+ var _rt=el332('ffRichText');if(_rt){if(f.richText){_rt.innerHTML=f.richText;_rt.style.display=''}else{_rt.innerHTML='';_rt.style.display='none'}}
+ var byG=el332('ffByGuardian331');if(byG)byG.checked=!!r.byGuardian;
+ var ans=r.answers||{};
+ el332('ffFields').innerHTML=(f.fields||[]).map(function(fd){var v=ans[fd.id];var input='';
+  if(fd.type==='header')return '<div class="ff-header332">'+esc332(fd.label)+'</div>';
+  if(fd.type==='divider')return '<hr>';
+  if(fd.type==='rich')return '<div class="fe-richprev332" style="margin-bottom:12px">'+esc332(fd.richText||'').replace(/\n/g,'<br>')+'</div>';
+  if(fd.type==='group')return '<div class="fe-group332" style="margin-bottom:12px"><b>'+esc332(fd.label)+'</b>'+(fd.instructions?'<div class="muted">'+esc332(fd.instructions)+'</div>':'')+'</div>';
+  if(fd.type==='textarea')input='<textarea data-fid="'+fd.id+'" class="ff-in">'+esc332(v||'')+'</textarea>';
+  else if(fd.type==='radio'||fd.type==='yesno'){var opts=fd.options&&fd.options.length?fd.options:(fd.type==='yesno'?['是','否']:[]);input=opts.map(function(o){return '<label class="checkitem" style="margin-right:12px;display:inline-flex;width:auto"><input type="radio" name="ff_'+fd.id+'" data-fid="'+fd.id+'" value="'+esc332(o)+'"'+(v===o?' checked':'')+'> '+esc332(o)+'</label>'}).join('')}
+  else if(fd.type==='checkbox'){var arr=Array.isArray(v)?v:[];input=(fd.options||[]).map(function(o){return '<label class="checkitem" style="margin-right:12px;display:inline-flex;width:auto"><input type="checkbox" data-fid="'+fd.id+'" value="'+esc332(o)+'"'+(arr.indexOf(o)>=0?' checked':'')+'> '+esc332(o)+'</label>'}).join('')}
+  else if(fd.type==='date')input='<input type="text" class="date-cn ff-in" data-fid="'+fd.id+'" placeholder="YYYY-MM-DD" value="'+esc332(v||'')+'" style="max-width:200px">';
+  else if(fd.type==='signature')input='<input data-fid="'+fd.id+'" class="ff-in" value="'+esc332(v||'')+'" placeholder="'+L332('请来访者签名（填写姓名）','Client signature (type the name)')+'" style="max-width:260px">';
+  else if(fd.type==='number')input='<input type="number" data-fid="'+fd.id+'" class="ff-in" value="'+esc332(v||'')+'" style="max-width:200px">';
+  else if(fd.type==='likert'){var labels=(fd.options&&fd.options.length)?fd.options:null;var n=labels?labels.length:(fd.count||5);var o='<option value=""></option>';for(var i2=0;i2<n;i2++){var lab=labels?labels[i2]:String(i2+1);o+='<option value="'+esc332(lab)+'"'+(String(v)===String(lab)?' selected':'')+'>'+esc332(lab)+'</option>'}input='<select data-fid="'+fd.id+'" class="ff-in" style="max-width:260px">'+o+'</select>'}
+  else if(fd.type==='slider'){var mn=fd.min!=null?fd.min:0,mx=fd.max!=null?fd.max:10,st=fd.step!=null?fd.step:1;var cur=(v===''||v==null)?mn:v;input='<span class="row" style="align-items:center;gap:10px"><input type="range" data-fid="'+fd.id+'" class="ff-in" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+esc332(cur)+'" style="flex:1" oninput="this.nextElementSibling.textContent=this.value"><b>'+esc332(cur)+'</b></span>'}
+  else input='<input data-fid="'+fd.id+'" class="ff-in" value="'+esc332(v||'')+'">';
+  return '<div style="margin-bottom:12px"><label>'+esc332(fd.label)+(fd.required?' *':'')+'</label>'+(fd.instructions?'<div class="muted">'+esc332(fd.instructions)+'</div>':'')+'<div>'+input+'</div></div>'}).join('');
+ el332('formFillDialog').showModal();if(typeof setupDateInputs==='function')setupDateInputs()}})();
+/* ---- 新来访者自动指派 ---- */
+(function(){var _sc=saveClient;saveClient=function(){var wasNew=!(el332('cId')&&el332('cId').value);_sc();if(el332('clientDialog')&&el332('clientDialog').open)return;if(!wasNew)return;
+ var c=db.clients[db.clients.length-1];if(!c)return;var added=0;
+ (db.forms||[]).forEach(function(f){if(f.autoAssign332&&!f.archived&&!(db.formRecords||[]).some(function(r){return r.formId===f.id&&r.clientId===c.id})){db.formRecords.push({id:uid(),formId:f.id,clientId:c.id,status:'待填写',answers:{},assignedDate:todayLocal(),filledDate:'',signedDate:'',note:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});added++}});
+ if(added)save()}})();
+
+/* ---- V3.32 词典补条目 ---- */
+Object.assign(window.__I18N_EN__, {
+ "快捷入口": "Shortcuts", "添加快捷方式": "Add a shortcut", "编辑快捷方式": "Edit shortcut", "名称": "Name", "网址": "URL", "图标": "Icon",
+ "执业工具预设（点选填入）": "Practice tool presets (tap to fill in)", "预设只填名称与图标；安全信息与我的初步咨询请把该工具的网址粘贴到上方网址栏。": "Presets fill in the name and icon; for Secure Messages and My Consults, paste that tool\u2019s URL into the URL field above.",
+ "上移": "Move up", "下移": "Move down", "请填写名称。": "Please enter a name.", "请填写网址。": "Please enter a URL.", "快捷方式已保存": "Shortcut saved", "快捷方式已删除": "Shortcut deleted",
+ "个人头像": "Profile photo", "上传 / 更换头像": "Upload / change photo", "移除头像": "Remove photo", "支持 JPG / PNG。头像只保存在本机、随本账户的备份走，不会上传。": "JPG or PNG. Your photo stays on this device, travels with this account\u2019s backups, and is never uploaded.",
+ "今日页节日点缀（按本执业的节假日日历，在节日当天显示节日问候与图案）": "Holiday accents on the Today page (a holiday greeting and motif on practice holidays)", "节日点缀已开启": "Holiday accents on", "节日点缀已关闭": "Holiday accents off",
+ "调整头像": "Adjust your photo", "拖动图片调整位置，用滑杆缩放，圆形区域即为头像。": "Drag to reposition, use the slider to zoom; the circle is your photo.", "缩放": "Zoom", "保存头像": "Save photo", "头像已保存": "Photo saved", "头像已移除": "Photo removed", "移除当前头像？": "Remove the current photo?", "请选择 JPG 或 PNG 图片。": "Please choose a JPG or PNG image.", "图片读取失败，请换一张试试。": "That image could not be read; please try another.",
+ "表单": "Forms", "表单与文档": "Forms & Documents", "我的表单": "My Forms", "系统模板": "System Templates", "表单按用途分类。点分类右侧的「+ 添加」新建表单；点表单名进入编辑器。": "Forms are grouped by purpose. Use + Add in a category to create one; select a form name to open its editor.",
+ "添加": "Add", "暂无表单": "No forms yet", "个字段": "fields", "富文本正文": "Rich text", "默认": "Default", "复制到我的表单并编辑": "Copy to My Forms and edit", "打印空白表单": "Print blank form", "复制表单": "Clone form", "归档": "Archive", "永久删除": "Permanently remove", "表单已归档": "Form archived",
+ "新建表单": "New form", "从模板开始": "Start from a template", "空白表单": "New Blank Form", "表单名称": "Form name", "正文（同意书以富文本正文编辑，可先留空，建好后在编辑器里填写）": "Content (consent forms are rich-text documents; you can leave this blank and write it in the editor)", "创建": "Create",
+ "分发日期": "Assigned", "完成日期": "Completed", "暂无分发记录": "No documents yet", "（模板已删除）": "(template deleted)", "已归档的表单模板保存在这里，不会出现在分发列表中；可随时恢复。": "Archived form templates live here and stay out of the assign list; restore them any time.", "暂无已归档表单": "No archived forms",
+ "表单设置": "Form Settings", "自动指派给所有新来访者": "Automatically assign this form to all new clients", "必填（咨询师可个案豁免）": "Required (clinicians can override for a client)", "需要会签": "Needs Countersignature", "设为默认表单": "Default form", "表单设置已保存": "Form settings saved", "请填写表单名称。": "Please enter the form name.",
+ "表单预览": "Form Preview", "来访者视图": "Client View", "咨询师视图": "Clinician View", "添加新元素": "Add New Element", "还没有元素。点下方「添加新元素」开始。": "No elements yet. Use Add New Element below to start.",
+ "这是一份富文本表单（同意书类），正文如下，在此直接编辑：": "This is a rich-text form (consent-style). Edit its content directly:", "保存正文": "Save content", "正文已保存": "Content saved", "（未命名）": "(untitled)",
+ "元素类型": "Element Type", "单行文本": "Text Field", "多选": "Multiple Choice", "单选": "Single Choice", "多行文本": "Paragraph", "日期": "Date Field", "数字": "Numeric Field", "是 / 否": "Yes/No Field", "量表评分": "Likert Scale", "滑动评分": "Range Slider", "电子签名": "Electronic Signature", "分段标题": "Section Header", "字段组": "Field Group", "富文本内容": "Rich Content", "分隔线": "Divider",
+ "标签": "Label", "说明（可选）": "Instructions", "选项": "Options", "添加选项": "Add Option", "选项个数": "Number of Options", "各档标签（逗号分隔，可留空用数字）": "Labels (comma-separated; leave blank for numbers)", "最小值": "Minimum", "最大值": "Maximum", "步长": "Step", "内容": "Content",
+ "请填写标签。": "Please enter a label.", "请至少填写一个选项。": "Please add at least one option.", "元素已保存": "Element saved", "编辑元素": "Edit Form Element", "签名": "Signature", "字段组（在填写时作为一个分组出现）": "Field group (appears as a grouped section when filled)", "表单模板已被删除，无法填写。": "The form template was deleted and cannot be filled.", "请来访者签名（填写姓名）": "Client signature (type the name)",
+ "量表记录": "Measure", "记录标题": "Note title", "记录补充": "Note addendums",
+ "内部文件": "Internal Files", "打印表单包": "Print form packet",
+ "登记表、知情同意与自定义问卷：建立表单模板，分发给来访者并跟踪填写与签署状态。": "Intake forms, consents and custom questionnaires: build form templates, assign them to clients and track completion and signing.",
+ "收集有助于了解来访者症状与生活状况的信息；标准化量表（PHQ-9、GAD-7 等）在「量表评估」页管理。": "Collect information about the client\u2019s symptoms and life circumstances; standardized measures (PHQ-9, GAD-7, etc.) are managed on the Measure Assessments page."
+});
+
 </script>
 
 </body>
