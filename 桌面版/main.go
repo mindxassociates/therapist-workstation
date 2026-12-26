@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"io/fs"
 	"net/http"
 	"os/exec"
@@ -21,7 +22,7 @@ import (
 
 // AppVersion is the product version; scripts/check-version.cjs keeps it in
 // sync with wails.json and the README.
-const AppVersion = "3.32.0"
+const AppVersion = "3.33.0"
 
 //go:embed all:web
 var webAssets embed.FS
@@ -84,6 +85,20 @@ func (p *platform) OpenPath(dir string) error {
 		cmd = exec.Command("xdg-open", dir)
 	}
 	return cmd.Start()
+}
+
+func (p *platform) PickFile(title string, pattern string) (string, error) {
+	p.mu.Lock()
+	ctx := p.ctx
+	p.mu.Unlock()
+	if ctx == nil {
+		return "", errors.New("应用尚未就绪")
+	}
+	opts := wailsruntime.OpenDialogOptions{Title: title}
+	if pattern != "" {
+		opts.Filters = []wailsruntime.FileFilter{{DisplayName: title, Pattern: pattern}}
+	}
+	return wailsruntime.OpenFileDialog(ctx, opts)
 }
 
 func (p *platform) OpenURL(url string) error {

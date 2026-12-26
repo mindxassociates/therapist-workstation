@@ -5,9 +5,13 @@
 package bridge
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"therapistworkstation/internal/core"
 )
@@ -18,6 +22,9 @@ import (
 type Platform interface {
 	OpenPath(dir string) error
 	OpenURL(url string) error
+	// PickFile shows the OS file-open dialog (native, outside the web
+	// view) and returns the chosen path, or "" when the user cancels.
+	PickFile(title string, pattern string) (string, error)
 }
 
 type Bridge struct {
@@ -182,12 +189,53 @@ func (b *Bridge) Dispatch(cmd string, argsJSON string) (string, error) {
 			return "", err
 		}
 		return marshalResult(true, nil)
+	case "pick_file":
+		var in struct {
+			Title   string `json:"title"`
+			Pattern string `json:"pattern"`
+		}
+		if err := input(&in); err != nil {
+			return "", err
+		}
+		if err := b.RT.RequireUser(); err != nil {
+			return "", err
+		}
+		path, err := b.Platform.PickFile(in.Title, in.Pattern)
+		if err != nil {
+			return "", err
+		}
+		if path == "" {
+			return marshalResult(nil, nil)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return "", err
+		}
+		const maxPickBytes = 80 << 20
+		if info.Size() > maxPickBytes {
+			return "", errors.New("所选文件太大（超过 80 MB）。")
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", err
+		}
+		mime := mimeForExt(filepath.Ext(path))
+		out := map[string]any{
+			"name":    filepath.Base(path),
+			"size":    info.Size(),
+			"mime":    mime,
+			"dataUrl": "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data),
+		}
+		if len(data) <= 20<<20 && utf8.Valid(data) {
+			out["text"] = string(data)
+		}
+		return marshalResult(out, nil)
 	case "open_external":
 		url, err := argStr("url")
 		if err != nil {
 			return "", err
 		}
-		if url != "https://mindx.us/zh/" {
+		if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
 			return "", errors.New("Blocked external URL")
 		}
 		if err := b.Platform.OpenURL(url); err != nil {
@@ -196,4 +244,29 @@ func (b *Bridge) Dispatch(cmd string, argsJSON string) (string, error) {
 		return marshalResult(true, nil)
 	}
 	return "", errors.New("unknown command: " + cmd)
+}
+
+func mimeForExt(ext string) string {
+	switch strings.ToLower(ext) {
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".png":
+		return "image/png"
+	case ".gif":
+		return "image/gif"
+	case ".webp":
+		return "image/webp"
+	case ".json":
+		return "application/json"
+	case ".csv":
+		return "text/csv"
+	case ".ics":
+		return "text/calendar"
+	case ".txt", ".md":
+		return "text/plain"
+	case ".pdf":
+		return "application/pdf"
+	default:
+		return "application/octet-stream"
+	}
 }

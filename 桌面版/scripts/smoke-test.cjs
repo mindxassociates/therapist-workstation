@@ -716,7 +716,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.7 English system auto-detects English UI', we.eval(`i18nState.lang`) === 'en');
     check('V3.7 pill switcher present with EN active', !!we.document.getElementById('langEn') && we.document.getElementById('langEn').classList.contains('on'));
     check('V3.7 header subtitle translated', we.document.getElementById('appSubtitle').textContent.includes('Local counseling records'));
-    check('V3.7 nav translated', we.document.body.textContent.includes('Task board') && !we.document.querySelector('[data-view="tasks"]').textContent.includes('任务看板'));
+    check('V3.7 nav translated', we.document.body.textContent.includes('Tasks') && !we.document.querySelector('[data-view="tasks"]').textContent.includes('任务看板'));
     // option display translates but the semantic value stays Chinese
     const optCheck = we.eval(`(() => { const s = document.getElementById('eStatus'); if (!s) return 'no-select'; const o = [...s.options].find(x => x.value === '已确认'); return o ? o.textContent.trim() : 'no-option'; })()`);
     check('V3.7 status option shows English but keeps Chinese value', optCheck === 'Confirmed');
@@ -728,7 +728,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.7 switching to Chinese restores labels', we.document.querySelector('[data-view="tasks"]').textContent.includes('任务看板'));
     check('V3.7 language choice persisted to prefs', prefs.get('uiLang') === 'zh');
     we.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 60));
-    check('V3.7 switching back to English re-translates', we.document.querySelector('[data-view="tasks"]').textContent.includes('Task board'));
+    check('V3.7 switching back to English re-translates', we.document.querySelector('[data-view="tasks"]').textContent.includes('Tasks'));
     prefs.delete('uiLang');
   } catch (e) { console.error('V37 TEST ERROR', e); check('V3.7 block completed without exception', false); }
 
@@ -824,7 +824,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
         check('V3.8 ICS import parses event + matches client by name', added38 === 1 && !!impEv && impEv.clientId === cid38 && impEv.time === '14:00');
     // --- EN spot checks for the new views ---
     w.eval("setUiLang('en')"); await flush();
-    check('V3.8 EN nav shows Forms center (supervision nav removed in V3.32)', w.document.querySelector('[data-view="forms"]').textContent.includes('Forms center') && !w.document.querySelector('[data-view="supervision"]'));
+    check('V3.8 EN nav shows Forms (supervision nav removed in V3.32)', w.document.querySelector('[data-view="forms"]').textContent.includes('Forms') && !w.document.querySelector('[data-view="supervision"]'));
     w.eval("showView('forms'); setFormsSeg332('system')"); await flush();
     check('V3.8 EN forms view renders in English', w.document.querySelector('#forms h2').textContent.includes('Forms & Documents') && w.document.getElementById('formsHome332').textContent.includes('Client intake form'));
     w.eval("setFormsSeg332('mine'); setUiLang('zh')"); await flush();
@@ -1254,7 +1254,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     w.eval(`setUiLang('zh')`); await new Promise(r => setTimeout(r, 220));
     check('V3.15.0 favorites relabeled to ZH after switch', (w.eval(`(document.querySelector('#favNav button[data-view="sessions"]')||{}).textContent`) || '').includes('咨询记录'));
     w.eval(`setUiLang('en')`); await new Promise(r => setTimeout(r, 220));
-    check('V3.15.0 favorites relabeled to EN after switch', (w.eval(`(document.querySelector('#favNav button[data-view="sessions"]')||{}).textContent`) || '').includes('Session notes'));
+    check('V3.15.0 favorites relabeled to EN after switch', (w.eval(`(document.querySelector('#favNav button[data-view="sessions"]')||{}).textContent`) || '').includes('Session Notes'));
     // custom hex color
     w.eval(`document.getElementById('customHexV315').value='#123abc';document.getElementById('customHexBtnV315').click()`); await new Promise(r => setTimeout(r, 60));
     check('V3.15.0 hex custom color applies', w.eval(`document.getElementById('themeColor').value`) === '#123abc');
@@ -1542,12 +1542,12 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.26 simple dialog string translates', w.eval(`window.__trMsg326('确认删除？')`) === 'Confirm deletion?');
     check('V3.26 composed merge dialog translates', w.eval(`window.__trMsg326(['确认把「甲」合并到「乙」？','将移动：咨询记录 2 条、日程 1 条、收费 3 条、量表 1 条、风险评估 0 条、表单 1 份、文件 0 个。','「甲」的档案将移到回收站（可恢复档案本身，但合并不会自动撤销）。'].join(String.fromCharCode(10)))`).startsWith('Merge "甲" into "乙"?'));
     check('V3.26 composed save-failure translates', w.eval(`window.__trMsg326(['数据保存失败：磁盘已满','','数据尚未写入本地数据库，请不要关闭程序，并先复制当前录入内容后重试。'].join(String.fromCharCode(10)))`).startsWith('Save failed: 磁盘已满'));
-    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.32.0');
+    check('V3.26 nav version shows Desktop in EN', w.eval(`document.querySelector('.nav-version').textContent`) === 'Desktop V3.33.0');
     w.eval(`showView('assessments')`);
     check('V3.26 crisis card is English in EN mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('call or text 988')`));
     w.eval(`setUiLang('zh')`);
     check('V3.26 dialog string stays Chinese in ZH', w.eval(`window.__trMsg326('确认删除？')`) === '确认删除？');
-    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.32.0');
+    check('V3.26 nav version shows 桌面版 in ZH', w.eval(`document.querySelector('.nav-version').textContent`) === '桌面版 V3.33.0');
     check('V3.26 crisis card is Chinese in ZH mode', w.eval(`document.getElementById('usCrisis322').textContent.includes('美国自杀与危机热线') && !document.getElementById('usCrisis322').textContent.includes('call or text')`));
   } catch (e) { console.error('V326 TEST ERROR', e); check('V3.26 block completed without exception', false); }
 
@@ -1629,7 +1629,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.27.1 nav parents keep exactly one icon after repeated decorate + toggles', w.eval(`[...document.querySelectorAll('.nav-parent')].every(b=>b.querySelectorAll('.nav-ico').length===1)`));
     check('V3.27.1 nav view buttons keep exactly one icon', w.eval(`[...document.querySelectorAll('nav button[data-view]')].every(b=>b.querySelectorAll('.nav-ico').length===1)`));
     check('V3.27.1 no nav icon carries the label class', w.eval(`![...document.querySelectorAll('nav .nav-ico')].some(x=>x.classList.contains('nav-txt'))`));
-    check('V3.27.1 nav parent labels intact in EN', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === 'Notes|Practice management');
+    check('V3.27.1 nav parent labels intact in EN', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === 'Notes|Practice Management');
     w.eval(`setUiLang('zh')`);
     check('V3.27.1 nav parent labels intact in ZH', w.eval(`[...document.querySelectorAll('.nav-parent')].map(b=>b.querySelector('span:not(.nav-chevron):not(.nav-ico)').textContent).join('|')`) === '记录|执业管理');
     w.eval(`setUiLang('en')`);
@@ -1724,7 +1724,7 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     check('V3.30 C-SSRS stratification (low/moderate/high/none)', S('C-SSRS', [1, 0, 0, 0, 0, 0]).total === 1 && S('C-SSRS', [0, 1, 1, 0, 0, 0]).total === 2 && S('C-SSRS', [0, 1, 0, 1, 0, 0]).total === 3 && S('C-SSRS', [0, 1, 0, 1, 0, 0]).flag === true && S('C-SSRS', Array(6).fill(0)).total === 0);
     check('V3.30 SWLS bands (35 extremely satisfied, 20 neutral, 5 extremely dissatisfied)', S('SWLS', Array(5).fill(6)).total === 35 && S('SWLS', Array(5).fill(6)).severity === '非常满意' && S('SWLS', Array(5).fill(3)).total === 20 && S('SWLS', Array(5).fill(3)).severity === '中立' && S('SWLS', Array(5).fill(0)).severity === '非常不满意');
     check('V3.30 all ten scales offered in the assessment dialog', w.eval(`['Y-BOCS','MDQ','SUD','SMSAD','EPDS','FAS','LEC-5','CAS','C-SSRS','SWLS'].every(c=>[...document.getElementById('aScale').options].some(o=>o.value===c))`));
-    check('V3.30 bundle/ad hoc sets exclude C-SSRS and SUD', w.eval(`!BUNDLE330.includes('C-SSRS') && !BUNDLE330.includes('SUD') && BUNDLE330.length===12`));
+    check('V3.30 bundle/ad hoc sets exclude C-SSRS and SUD', w.eval(`!BUNDLE330.includes('C-SSRS') && !BUNDLE330.includes('SUD') && BUNDLE330.length===22`));
     // Bundle toggles at client creation persist per client + create assignments
     w.eval(`openClient()`); await tick();
     w.document.getElementById('cName').value = '量表测试来访者';
@@ -1946,6 +1946,35 @@ const check = (name, cond) => { results.push([name, !!cond]); if (!cond) console
     await tick(); await tick(); await tick();
     check('V3.32 web-backup finances map into desktop finance records', w.eval(`(()=>{const f=(db.finance||[]).find(x=>x.id==='wf332');return !!f&&f.amount===300&&f.status==='已收款'&&f.method==='微信'&&!db.finances})()`));
   } catch (e) { console.error('V332 TEST ERROR', e); check('V3.32.0 block completed without exception', false); }
+
+
+  // ---------- V3.33.0: measures batch 2, CustomForms import, seed heal, measure graph ----------
+  try {
+    const S3 = (code, ans) => w.eval(`scoreAssessment(${JSON.stringify(code)}, ${JSON.stringify(ans)})`);
+    check('V3.33 all ten batch-2 scales offered in the assessment dialog', w.eval(`['ASRS5','AUDIT','PCPTSD5','ASQ','CUDOS','WHODAS','CRAFFT','CSI32','SCARED-C','SCARED-P'].every(c=>[...document.getElementById('aScale').options].some(o=>o.value===c))`));
+    check('V3.33 ASRS5 weights (all top = 17, no band)', S3('ASRS5', [4,4,4,4,4,4]).total === 17 && S3('ASRS5', [0,0,0,0,0,0]).total === 0);
+    check('V3.33 AUDIT weights (max 40, zero is low risk)', S3('AUDIT', [4,4,4,4,4,4,4,4,2,2]).total === 40 && S3('AUDIT', Array(10).fill(0)).severity.includes('低风险'));
+    check('V3.33 PCPTSD5 gate (gate No = 0; 3 yes = positive)', S3('PCPTSD5', [0,1,1,1,1,1]).total === 0 && S3('PCPTSD5', [1,1,1,1,0,0]).total === 3);
+    check('V3.33 ASQ (any of Q1-4 = 1 + flag; Q5 = 2 acute)', S3('ASQ', [0,0,0,0,0]).total === 0 && S3('ASQ', [1,0,0,0,0]).total === 1 && S3('ASQ', [1,0,0,0,0]).flag === true && S3('ASQ', [0,0,0,0,1]).total === 2);
+    check('V3.33 CUDOS (16 items count, 17/18 excluded)', S3('CUDOS', [...Array(16).fill(4), 0, 0]).total === 64 && S3('CUDOS', [...Array(16).fill(0), 4, 4]).total === 0);
+    check('V3.33 WHODAS (12 items = 48 max, day counts excluded)', S3('WHODAS', [...Array(12).fill(4), 30, 30, 30]).total === 48);
+    check('V3.33 CRAFFT (A all-no scores CAR only; A yes unlocks part B)', S3('CRAFFT', [0,0,0,0,0,0,0,0,0]).total === 0 && S3('CRAFFT', [0,0,0,1,1,1,1,1,1]).total === 1 && S3('CRAFFT', [1,0,0,1,1,0,0,0,0]).total === 2);
+    check('V3.33 CSI32 weights (all first options = 50, all last = 111)', S3('CSI32', Array(32).fill(0)).total === 50 && S3('CSI32', [6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]).total === 111);
+    check('V3.33 SCARED-C (all 2s = 82, panic subscale 26)', S3('SCARED-C', Array(41).fill(2)).total === 82 && S3('SCARED-C', Array(41).fill(2)).detail.includes('26'));
+    check('V3.33 WHODAS renderer shows number inputs for day counts', w.eval(`(()=>{openAssessment();document.getElementById('aScale').value='WHODAS';renderAssessmentItems();return document.querySelectorAll('#aItems input[type="number"]').length===3})()`));
+    check('V3.33 batch-2 scales are in the intake bundle set', w.eval(`['ASRS5','AUDIT','ASQ','SCARED-P'].every(c=>BUNDLE330.includes(c))`));
+    // CustomForms import (spec addendum 2026-12-26)
+    const cfDoc = { format: 'practice-notes-export', formatVersion: 1, exportedBy: 'TX0000', sections: { CustomForms: [{ FormID: 'CF-SMOKE-1', Name: '冒烟自定义表单', Language: 'zh', Category: 'Questionnaire', ElementsJSON: JSON.stringify([{ id: 'e1', type: 'text', label: '问题一', required: true }, { id: 'e2', type: 'likert', label: '评分', likertCount: 5, likertLabels: ['1','2','3','4','5'] }, { id: 'e3', type: 'upload', label: '附件' }, { id: 'e4', type: 'rich', label: '', body: '<p>说明文字</p>' }, { id: 'e5', type: 'single', label: '单选', options: ['甲','乙'], points: [0,1] }]), AutoAssign: 'TRUE', RequiredForm: '', NeedsCountersign: 'TRUE', Status: 'Archived', OwnerProviderID: 'TX0000', CreatedAtEpoch: 1766000000000, UpdatedAtEpoch: 1766100000000 }] } };
+    const cfRep = w.eval(`__importCloud327(${JSON.stringify(cfDoc)}, 'TX0000')`);
+    check('V3.33 CustomForms import maps fields and skips upload elements', w.eval(`(()=>{const f=db.forms.find(x=>x.name==='冒烟自定义表单');return !!f&&f.fields.length===4&&f.fields[0].type==='text'&&f.fields[1].type==='likert'&&f.fields[1].count===5&&f.fields[2].type==='rich'&&f.fields[3].type==='radio'})()`) && cfRep.cfUploadSkipped === 1);
+    check('V3.33 CustomForms import carries settings (archived, auto-assign, countersign)', w.eval(`(()=>{const f=db.forms.find(x=>x.name==='冒烟自定义表单');return f.archived===true&&f.autoAssign332===true&&f.countersign332===true&&f.kind==='问卷'})()`));
+    const cfRep2 = w.eval(`__importCloud327(${JSON.stringify(cfDoc)}, 'TX0000')`);
+    check('V3.33 CustomForms re-import dedupes by FormID', (cfRep2.imported.forms || 0) === 0 && (cfRep2.dup.forms || 0) === 1);
+    // Seed heal: a lone safety plan must not starve the built-in libraries
+    check('V3.33 seed heal restores services and built-in forms', w.eval(`(()=>{db.services=[];const keep=(db.forms||[]).filter(f=>/Safety Plan/.test(f.name||''));db.forms=keep.length?keep:[{id:'sp333',name:'Safety Plan (US version)',kind:'其他',fields:[]}];_v38Seeded=false;ensureV38Seeds();const names=(db.forms||[]).map(f=>f.name);return db.services.length>=6&&names.includes('来访者登记表')&&names.some(n=>/远程咨询知情同意/.test(n))})()`));
+    // Measure graph card on the chart
+    check('V3.33 measure graph card renders an SVG trend', w.eval(`(()=>{const c=db.clients[0];if(!c)return false;(db.assessments=db.assessments||[]).push({id:'ag333a',clientId:c.id,scale:'AUDIT',date:'2026-11-01',total:5,severity:'低风险',answers:[]},{id:'ag333b',clientId:c.id,scale:'AUDIT',date:'2026-12-01',total:12,severity:'危险使用',answers:[]});viewClient(c.id);const card=document.getElementById('measureGraphCard333');return !!card&&!!card.querySelector('svg')&&/AUDIT/.test(card.textContent)})()`));
+  } catch (e) { console.error('V333 TEST ERROR', e); check('V3.33.0 block completed without exception', false); }
 
   const failed = results.filter(([, ok]) => !ok);
   console.log(`\nSMOKE TEST: ${results.length - failed.length}/${results.length} passed`);

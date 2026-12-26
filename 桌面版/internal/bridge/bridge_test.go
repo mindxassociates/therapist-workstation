@@ -20,6 +20,10 @@ func (f *fakePlatform) OpenPath(dir string) error {
 	return nil
 }
 
+func (f *fakePlatform) PickFile(title string, pattern string) (string, error) {
+	return "", nil
+}
+
 func (f *fakePlatform) OpenURL(url string) error {
 	f.openedURLs = append(f.openedURLs, url)
 	return nil
@@ -88,13 +92,33 @@ func TestFullSessionFlow(t *testing.T) {
 	if err != nil || !strings.Contains(out, "王五（虚构）") {
 		t.Fatalf("get state: %v %q", err, out)
 	}
+	// Billing-era collections must round-trip through the store mapping
+	// (bills/statements/credits/measureAssignments were once silently dropped).
+	state2 := `{"json":"{\"clients\":[{\"id\":\"c1\",\"name\":\"王五（虚构）\",\"status\":\"进行中\"}],\"sessions\":[],\"events\":[],\"settings\":{},\"bills\":[{\"id\":\"b1\",\"clientId\":\"c1\",\"status\":\"未结清\"}],\"statements\":[{\"id\":\"s1\",\"clientId\":\"c1\"}],\"credits\":[{\"id\":\"cr1\",\"clientId\":\"c1\"}],\"measureAssignments\":[{\"id\":\"ma1\",\"clientId\":\"c1\",\"status\":\"已指派\"}]}"}`
+	out, err = b.Dispatch("db_set_state", state2)
+	if err != nil || out != "true" {
+		t.Fatalf("set state2: %v %q", err, out)
+	}
+	out, err = b.Dispatch("db_get_state", "")
+	if err != nil {
+		t.Fatalf("get state2: %v", err)
+	}
+	for _, marker := range []string{`\"bills\"`, `\"b1\"`, `\"statements\"`, `\"credits\"`, `\"measureAssignments\"`, `\"ma1\"`} {
+		if !strings.Contains(out, marker) {
+			t.Fatalf("billing collections should survive round-trip, missing %s: %q", marker, out)
+		}
+	}
 	// Guard against wiping: incomplete payloads are refused.
 	if _, err := b.Dispatch("db_set_state", `{"json":"{\"clients\":[]}"}`); err == nil || !strings.Contains(err.Error(), "数据不完整") {
 		t.Fatalf("incomplete state should be refused: %v", err)
 	}
-	// External URL allowlist.
-	if _, err := b.Dispatch("open_external", `{"url":"https://example.com/"}`); err == nil || !strings.Contains(err.Error(), "Blocked") {
-		t.Fatalf("non-allowlisted URL should be blocked: %v", err)
+	// External URLs: only http/https may open (sidebar shortcuts are
+	// user-defined); other schemes are blocked.
+	if _, err := b.Dispatch("open_external", `{"url":"file:///etc/passwd"}`); err == nil || !strings.Contains(err.Error(), "Blocked") {
+		t.Fatalf("non-http(s) URL should be blocked: %v", err)
+	}
+	if _, err := b.Dispatch("open_external", `{"url":"https://example.com/"}`); err != nil {
+		t.Fatalf("https URL should open: %v", err)
 	}
 	if _, err := b.Dispatch("open_external", `{"url":"https://mindx.us/zh/"}`); err != nil {
 		t.Fatalf("allowlisted URL: %v", err)

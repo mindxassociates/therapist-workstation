@@ -1,4 +1,18 @@
 # 变更日志
+## V3.33.0 - 2026-12-26
+
+数据可靠性修复（账单持久化、原生选文件、种子自愈）、量表第二批与分数曲线、云端自定义表单导入、顶栏收尾与双语补全。
+
+- 账单持久化修复（根因）：internal/core/store.go 的 workspaceMapping 未登记 bills/statements/credits 三个集合（V3.28–V3.31 引入），ReplaceWorkspace 只重写映射内表，三类数据从未落盘、重启即丢；V3.33 一并补上 measureAssignments（量表指派，同病）。新增 scripts/check-persistence-map.cjs 发布门（页面集合 vs 映射逐一核对）与 bridge 往返测试断言。
+- 原生选文件：bridge 新增 pick_file 命令（平台层 wailsruntime.OpenFileDialog，上限 80 MB，返回 name/size/mime/dataUrl/text），前端 desktopDB.pickFile；尾部 333 块以构造 File 复用既有七个导入/上传 handler，桥接不可用时回退原生 input（冒烟环境即走回退）。
+- 种子自愈：ensureV38Seeds 再包装——调用前按实际缺失清 v38Seeded/v317FormsSeeded pref，调用后按名 merge 回 builtinFormsV38 的 3 张表单（原 V3.8 播种有 forms 非空内门）。
+- 量表第二批（尾部 MQ333）：数据自云端 MQ_ 提取、权重按共享规格写死；引擎新增逐题权重、逐题选项集、分节标题、数字输入题四能力；新量表 severity/detail 按作答时界面语言生成。计分经冒烟逐表断言（ASRS5 17、AUDIT 40、PCPTSD5 门控、ASQ 1/2+flag、CUDOS 64、WHODAS 48、CRAFFT CAR-only、CSI32 50/111、SCARED-C 82）。
+- 分数曲线：档案页 #measureGraphCard333，全尺寸 SVG（640×200，满分网格 0/25/50/75/100%），满分表 MEASURE_MAX333；既有 sparkline 与量表页趋势图保留。
+- CustomForms 导入：按 EXPORT-FORMAT.md 2026-12-26 附录实现，元素类型映射至桌面 14 种字段，upload 跳过计数（rep.cfUploadSkipped），设置映射 autoAssign332/isRequired/countersign332/archived，put() 按 FormID 去重。
+- 顶栏收尾（3321 块 + v332css）：≥901px 隐藏 header、nav 通顶、标题字号 clamp+cqi 双保险、账户 chip 移入侧栏、悬浮锁定图标 #lockFab3321；open_external 白名单改为 http/https 前缀放行。
+- 双语补全：账单/对账单/监护人卡组合串改 __T333 按语言生成；账单标题 pattern 对责任方/状态查词典；词典补 16 条 + patterns 5 条（带年份日期标题、模板 toast、彻底删除两道确认、自动锁定句）；setUiLang 包装重渲快捷区/头像卡 + 去抖复跑 applyUiLang；「主题」译 Theme；日历三按钮改月视图/周视图/日视图。
+- 图片上限：avFileChosen332 与 handleLogoUpload 加 20 MB 检查与双语提示。
+
 ## V3.32.0 - 2026-12-26
 
 界面整体改版、个性化（快捷方式/头像/问候）、表单编辑器重排、模块精简与正确性清扫。

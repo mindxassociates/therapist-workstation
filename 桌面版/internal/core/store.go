@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS services(id TEXT PRIMARY KEY,name TEXT,updated_at TEX
 CREATE TABLE IF NOT EXISTS supervisions(id TEXT PRIMARY KEY,date TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS trash_items(id TEXT PRIMARY KEY,deleted_at TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS client_files(id TEXT PRIMARY KEY,client_id TEXT,updated_at TEXT,json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS bills(id TEXT PRIMARY KEY,client_id TEXT,status TEXT,updated_at TEXT,json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS statements(id TEXT PRIMARY KEY,client_id TEXT,updated_at TEXT,json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS credits(id TEXT PRIMARY KEY,client_id TEXT,updated_at TEXT,json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS measure_assignments(id TEXT PRIMARY KEY,client_id TEXT,status TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS recent_views(id TEXT PRIMARY KEY,client_id TEXT,viewed_at TEXT,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS treatment_plans(client_id TEXT PRIMARY KEY,updated_at TEXT,json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),json TEXT NOT NULL,updated_at TEXT NOT NULL);
@@ -73,6 +77,10 @@ var workspaceMapping = []tableMap{
 	{"supervisions", "supervisions", []string{"date"}},
 	{"trash", "trash_items", []string{"deleted_at"}},
 	{"clientFiles", "client_files", []string{"client_id"}},
+	{"bills", "bills", []string{"client_id", "status"}},
+	{"statements", "statements", []string{"client_id"}},
+	{"credits", "credits", []string{"client_id"}},
+	{"measureAssignments", "measure_assignments", []string{"client_id", "status"}},
 	{"recent", "recent_views", []string{"client_id", "viewed_at"}},
 }
 
@@ -298,7 +306,7 @@ func (s *Store) ReplaceWorkspace(x map[string]any) error {
 		return err
 	}
 	defer tx.Rollback()
-	const deletes = `DELETE FROM sessions;DELETE FROM appointments;DELETE FROM tasks;DELETE FROM payments;DELETE FROM goals;DELETE FROM quick_notes;DELETE FROM session_templates;DELETE FROM referrals;DELETE FROM assessments;DELETE FROM waitlist;DELETE FROM risk_assessments;DELETE FROM therapy_groups;DELETE FROM form_templates;DELETE FROM form_records;DELETE FROM services;DELETE FROM supervisions;DELETE FROM trash_items;DELETE FROM client_files;DELETE FROM recent_views;DELETE FROM treatment_plans;DELETE FROM clients;DELETE FROM settings;`
+	const deletes = `DELETE FROM sessions;DELETE FROM appointments;DELETE FROM tasks;DELETE FROM payments;DELETE FROM goals;DELETE FROM quick_notes;DELETE FROM session_templates;DELETE FROM referrals;DELETE FROM assessments;DELETE FROM waitlist;DELETE FROM risk_assessments;DELETE FROM therapy_groups;DELETE FROM form_templates;DELETE FROM form_records;DELETE FROM services;DELETE FROM supervisions;DELETE FROM trash_items;DELETE FROM client_files;DELETE FROM bills;DELETE FROM statements;DELETE FROM credits;DELETE FROM measure_assignments;DELETE FROM recent_views;DELETE FROM treatment_plans;DELETE FROM clients;DELETE FROM settings;`
 	if _, err := tx.Exec(deletes); err != nil {
 		return err
 	}
